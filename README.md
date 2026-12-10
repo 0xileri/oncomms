@@ -6,6 +6,12 @@ Pick a Solana token and a moment, and get a 45-second clip: football-style comme
 
 Built for the Long Tail hackathon (CoinGecko API × Superteam), Analytics, Data & Media track. The full design is in [BUILD_PLAN.md](BUILD_PLAN.md).
 
+## Screenshots
+
+| Call the match | A clip, line by line, with its match report |
+|---|---|
+| ![Home page with the Call the match form, trending pools and the latest clip](docs/home.png) | ![Clip page with the player, clickable commentary lines, MP4 downloads and the match report](docs/clip.png) |
+
 ## Status
 
 Live at https://oncomms.up.railway.app
@@ -20,7 +26,7 @@ What works today:
 - **Video.** Each clip is rendered to MP4 in 9:16 and 16:9.
 - **Hashes.** SHA-256 of the canonical trade record and of the event list.
 
-Not built yet: the onchain match report and the `verify` command.
+Every claim has a command and an expected result in [JUDGES.md](JUDGES.md). Not built: signing a clip with the author's wallet, and reading liquidity moves from Solana RPC.
 
 ## Run it
 
