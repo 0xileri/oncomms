@@ -973,7 +973,7 @@
    ],
    "caption": "Kick-off in the QEPE pool, and one wallet opens with a $2,038 buy.",
    "start": 0,
-   "end": 6.16671,
+   "end": 6.17048,
    "priceUsd": 0.000117625
   },
   {
@@ -984,8 +984,8 @@
     "naZhugH46FadHPfuhL8v8wdh5tBLBbMuXtLH8YkjfRT4JNkcLQwZsmL4GuxukdDzCB41ZamtpcDzdGmAJBLoEg4"
    ],
    "caption": "Another heavy buy arrives, nearly $2,000 in a single trade.",
-   "start": 6.46671,
-   "end": 10.7993,
+   "start": 6.47048,
+   "end": 11.2905,
    "priceUsd": 0.000257744
   },
   {
@@ -996,8 +996,8 @@
     "4XEzNgmwu6GdRs8LSFVH1Nf8r3M9MGfC9ug7ZttMhiRDLusQ8PobgeLaEScU2k9Cz1W3hfjJUv8iH6JxLHWrsSEB"
    ],
    "caption": "A counter-attack! A $1,321 sell tests the defence. The crowd holds its breath.",
-   "start": 11.0993,
-   "end": 21.978,
+   "start": 11.5905,
+   "end": 20.5984,
    "priceUsd": 0.00031612
   },
   {
@@ -1008,8 +1008,8 @@
     "JJ2fQMj3zTkgbRZZftMmLgmMfQxH16vxs4eHwEjBzpfp1PK2SiDYXxqCnQpfBXVNX9iBZsK1Bqfrg7T4STMpGFo"
    ],
    "caption": "AND THERE IT IS AT 00:44! UP 321.8% FROM THE OPEN!",
-   "start": 22.278,
-   "end": 32.2436,
+   "start": 20.8984,
+   "end": 28.1737,
    "priceUsd": 0.000399771
   },
   {
@@ -1021,8 +1021,8 @@
     "JJ2fQMj3zTkgbRZZftMmLgmMfQxH16vxs4eHwEjBzpfp1PK2SiDYXxqCnQpfBXVNX9iBZsK1Bqfrg7T4STMpGFo"
    ],
    "caption": "WHAT A COMEBACK! 380.8% OFF THE LOW IN 26.7 MINUTES!",
-   "start": 32.5436,
-   "end": 41.2373,
+   "start": 28.4737,
+   "end": 36.0161,
    "priceUsd": 0.0003542370566
   },
   {
@@ -1033,8 +1033,8 @@
     "5Xofjf1t6scxJ6zC3rJUnEN44ykLMZxbe3fMNqzZUqRm4JCauwiVTbBufDWCNGvKLZjKcQLXixFHGjmpk8BoYLUB"
    ],
    "caption": "Seconds later, a $1,192 sell takes some possession back.",
-   "start": 41.5373,
-   "end": 47.3169,
+   "start": 36.3161,
+   "end": 41.834,
    "priceUsd": 0.00035298
   },
   {
@@ -1045,13 +1045,13 @@
     "5eDhXyVVtPcQZzQejbfZDFdMMqVQzQzn2fxUvhT2BZgSyBq4HVgKMcpHrn76LeEu4zKx9P2thdviqDjWvoip5arW"
    ],
    "caption": "Full time. Up 277.6%, over 5,400 trades.",
-   "start": 47.6169,
-   "end": 56.1542,
+   "start": 42.134,
+   "end": 50.0246,
    "priceUsd": 0.000357949
   }
  ],
  "audio": "/api/clips/pump-qepe/audio",
- "durationSeconds": 57.7542,
+ "durationSeconds": 51.6246,
  "hashes": {
   "record": "06b72176bf5480da8a318569c0d1bfaafdd5e5e92f71a10399e0b447fa8c94a8",
   "events": "c19592a30d937c16fa4183e1f1b690e0c999a42a171a78df62f1c43a520ad759"

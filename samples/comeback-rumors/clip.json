@@ -1006,7 +1006,7 @@
    ],
    "caption": "Kick-off on RUMORS, and one wallet opens with a $1,586 buy.",
    "start": 0,
-   "end": 5.70358,
+   "end": 6.4339,
    "priceUsd": 0.00034806
   },
   {
@@ -1017,8 +1017,8 @@
     "3634Hi8o691sGnuhdjZrXeXygt253Zwbs5Vn8oxrYh5WJFQUPgHbVvvLy2iN45XtV8NVnNTSawXMUgnVbpijc5cL"
    ],
    "caption": "But the pitch tilts. Down 22.7% from the opening price.",
-   "start": 6.00358,
-   "end": 12.0681,
+   "start": 6.7339,
+   "end": 11.9561,
    "priceUsd": 0.00025402
   },
   {
@@ -1029,8 +1029,8 @@
     "3zbiDP7sh9urTaCxyayKGj35JC5BDGpUeimZLXZogxYDzn8V7Y6MANKcWLutSQ6FKrm8f2DGxARZ8XYL8Cq4w1d7"
    ],
    "caption": "Pressure building... a single $1,985 buy lands in the box...",
-   "start": 12.3681,
-   "end": 18.8445,
+   "start": 12.2561,
+   "end": 19.5471,
    "priceUsd": 0.0003483
   },
   {
@@ -1042,8 +1042,8 @@
     "4tkoVob99KfcdM5vLwqYvtAo2efZo4rHfsFfPAVuSytPKpFgZrD3fW3WackdFhG5y3ZSwrC9c2XPyhsvMwgJ8RRi"
    ],
    "caption": "AND THE COUNTER-ATTACK IS ON! UP 47.1% FROM THE LOW AT 23:15!",
-   "start": 19.1445,
-   "end": 27.2358,
+   "start": 19.8471,
+   "end": 27.4876,
    "priceUsd": 0.0003314887087
   },
   {
@@ -1054,8 +1054,8 @@
     "5s8MrzDRKGMsSfp4aSsKSqCh6y7ADXZ57Kt4bN4mAXSYAkfkidxkPLppiqdJRJ4iW2QCBZ8TN5Gj1bXBF6bCkVf"
    ],
    "caption": "Possession swings back. A $1,075 sell.",
-   "start": 27.5358,
-   "end": 31.6356,
+   "start": 27.7876,
+   "end": 32.3131,
    "priceUsd": 0.000314417
   },
   {
@@ -1066,8 +1066,8 @@
     "64XaygwY9QgPMk2nPzwwXyqDbcSRQC9WbnWLo57N1mJJvTRiqi4hXpH7p8szoadXymNW1umocnp1qWwfiexL8gPm"
    ],
    "caption": "Same second, another sell: $1,016.",
-   "start": 31.9356,
-   "end": 36.8235,
+   "start": 32.6131,
+   "end": 37.0831,
    "priceUsd": 0.00029739
   },
   {
@@ -1078,13 +1078,13 @@
     "4d9r8JmUca5yUQsb9ndoaMMzeHDh4mJR7i2aGiCM7TDKtgymeVBTNKs4DYL66Rs6NpSbpitSB2zzusqZ4zYntXSy"
    ],
    "caption": "Full time. Down 1.3%, after nearly 6,000 trades.",
-   "start": 37.1235,
-   "end": 44.0258,
+   "start": 37.3831,
+   "end": 42.9017,
    "priceUsd": 0.000324352
   }
  ],
  "audio": "/api/clips/comeback-rumors/audio",
- "durationSeconds": 45.6258,
+ "durationSeconds": 44.5017,
  "hashes": {
   "record": "023e4b90a673184d1115fa8e1c405717acff051b71e93118374ce94d36af87f2",
   "events": "53671f3df8fbb9033d3df3955c7f22fa8d23c3685874e5586e141c98322958a6"
