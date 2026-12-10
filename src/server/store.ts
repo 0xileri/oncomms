@@ -7,7 +7,7 @@ export const DATA_DIR = process.env.DATA_DIR ?? path.join(process.cwd(), 'data')
 /** Sample clips shipped with the repo. */
 const SAMPLES_DIR = path.join(process.cwd(), 'samples');
 
-export type Stage = 'queued' | 'recording' | 'detecting' | 'writing' | 'voicing' | 'rendering' | 'done' | 'failed';
+export type Stage = 'queued' | 'recording' | 'detecting' | 'writing' | 'voicing' | 'reporting' | 'rendering' | 'done' | 'failed';
 export type VideoFormat = 'portrait' | 'landscape';
 export type VideoState = 'pending' | 'ready' | 'failed';
 

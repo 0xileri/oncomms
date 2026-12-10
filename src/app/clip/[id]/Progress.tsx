@@ -31,7 +31,7 @@ export function Progress({ id, initial }: { id: string; initial: Status }) {
         if (!res.ok || !live) return;
         const next = (await res.json()) as Status;
         setStatus(next);
-        if (next.stage === 'rendering' || next.stage === 'done') router.refresh();
+        if (next.stage === 'reporting' || next.stage === 'rendering' || next.stage === 'done') router.refresh();
       } catch {
         // Try again on the next tick.
       }

@@ -17,6 +17,8 @@ function short(sig: string): string {
 export function ClipView({ clip, startAt = 0 }: { clip: ClipData; startAt?: number }) {
   const player = useRef<PlayerRef>(null);
   const [time, setTime] = useState(startAt);
+  const [origin, setOrigin] = useState('https://oncomms.up.railway.app');
+  useEffect(() => setOrigin(window.location.origin), []);
 
   useEffect(() => {
     const p = player.current;
@@ -100,7 +102,17 @@ export function ClipView({ clip, startAt = 0 }: { clip: ClipData; startAt?: numb
           <dt>Event list hash (SHA-256)</dt>
           <dd>{clip.hashes.events}</dd>
           <dt>Onchain</dt>
-          <dd>Not written to Solana yet</dd>
+          <dd>
+            {clip.report ? (
+              <a href={`https://solscan.io/tx/${clip.report.signature}${clip.report.cluster === 'devnet' ? '?cluster=devnet' : ''}`} target="_blank" rel="noreferrer">
+                Memo transaction on Solana {clip.report.cluster === 'devnet' ? 'devnet' : 'mainnet'}, signed by {clip.report.wallet}
+              </a>
+            ) : (
+              'Not written to Solana yet'
+            )}
+          </dd>
+          <dt>Check it yourself</dt>
+          <dd>npm run verify -- {origin}/clip/{clip.id}</dd>
         </dl>
       </div>
     </div>

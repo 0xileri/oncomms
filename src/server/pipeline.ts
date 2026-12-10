@@ -4,6 +4,7 @@ import { buildClip } from '../core/clip';
 import { CoinGeckoClient } from '../core/coingecko';
 import { detect } from '../core/detect';
 import { buildRecord } from '../core/record';
+import { loadWallet, memoFor, writeReport } from '../core/report';
 import { writeScript } from '../core/script';
 import { joinLines, speak, toWav, trimSilence } from '../core/voice';
 import { canRender, renderClip } from './render';
@@ -220,7 +221,19 @@ async function run(status: ClipStatus): Promise<void> {
   const clip = buildClip(id, record, script, timings, `/api/clips/${id}/audio`);
   await saveFile(id, 'clip.json', JSON.stringify(clip, null, 1) + '\n');
 
-  // 6. Video.
+  // 6. Match report on Solana. The clip is already playable; a failure here does not lose it.
+  const wallet = loadWallet();
+  if (wallet) {
+    await step('reporting', 'Writing the match report to Solana');
+    try {
+      clip.report = await writeReport(memoFor(clip, record.window), wallet);
+      await saveFile(id, 'clip.json', JSON.stringify(clip, null, 1) + '\n');
+    } catch (err) {
+      console.error(`[clip ${id}] match report failed:`, err);
+    }
+  }
+
+  // 7. Video.
   if (!(await canRender())) {
     status.video = { portrait: 'failed', landscape: 'failed' };
     await step('done', 'Ready. Video files are not available on this server.');

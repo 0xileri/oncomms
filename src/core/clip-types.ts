@@ -32,6 +32,15 @@ export interface ClipLine {
   priceUsd: number;
 }
 
+/** Where a clip's match report was written on Solana. */
+export interface ReportRef {
+  cluster: 'devnet' | 'mainnet-beta';
+  signature: string;
+  /** The wallet that signed it. */
+  wallet: string;
+  slot: number;
+}
+
 /** Everything the player and the renderer need to show one clip. */
 export interface ClipData {
   id: string;
@@ -47,6 +56,8 @@ export interface ClipData {
   durationSeconds: number;
   hashes: { record: string; events: string };
   source: string;
+  /** Set once the match report is onchain. */
+  report?: ReportRef;
 }
 
 /**

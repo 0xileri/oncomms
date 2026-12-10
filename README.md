@@ -64,4 +64,15 @@ Data by CoinGecko API.
 
 ## How Solana is used
 
-Every event carries the Solana transaction signatures it was derived from. The onchain match report and the `verify` script are Stage 4.
+- **Every line links to its transaction.** Each event carries the Solana signatures it was derived from, and the clip page links them to Solscan.
+- **Match report onchain.** The trade record and the event list are each hashed (SHA-256 of canonical JSON) and written to Solana in a memo transaction signed by the On Comms wallet. The clip page links to it. Currently on devnet.
+- **`npm run verify`** checks a clip without trusting the site:
+
+```
+npm run verify -- collapse-cat
+npm run verify -- https://oncomms.up.railway.app/clip/<id>
+```
+
+It recomputes the record hash, re-derives the event list from the record and compares its hash, reads the memo back from Solana and compares both hashes and the signer, then fetches a sample of the trades from Solana mainnet RPC. For each trade it checks that the transaction succeeded, has the recorded block time, includes the pool, was signed by the recorded wallet, and moved the recorded amount of the token out of the pool (a buy) or into it (a sell).
+
+To write match reports from your own copy: `npm run wallet -- --new`, fund the printed address, then `npm run report -- <sample name>`.
