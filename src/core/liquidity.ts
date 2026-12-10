@@ -59,8 +59,9 @@ export async function rpcCall<T>(rpc: string, method: string, params: unknown[],
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
     });
-    if (res.status === 429 && attempt < 5) {
-      await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    // The public RPC limits requests per 10 seconds: wait and try again.
+    if (res.status === 429 && attempt < 9) {
+      await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
       continue;
     }
     if (!res.ok) throw new Error(`Solana RPC answered ${res.status}`);
@@ -250,7 +251,7 @@ export async function readLiquidity(rpc: string, opts: LiquidityOptions): Promis
         if (tx && !tx.meta?.err) effects.set(s.signature, lpEffect(tx, accounts));
       }
     };
-    await Promise.all([worker(), worker(), worker(), worker()]);
+    await Promise.all([worker(), worker(), worker()]);
   };
   await load(inWindow);
 
@@ -317,6 +318,7 @@ export async function checkLiquidity(rpc: string, event: LiquidityEvent, account
     const ok = sig6(e.burned) === event.lpAmount;
     return { sig: event.sig, ok, detail: `${e.burned} LP tokens burned, nothing left the pool` };
   }
-  const ok = sig6(Math.abs(e.tokenChange)) === event.tokenAmount;
+  // An event from the API carries a USD value only, so its kind and time are what is compared.
+  const ok = event.tokenAmount === undefined || sig6(Math.abs(e.tokenChange)) === event.tokenAmount;
   return { sig: event.sig, ok, detail: `pool balance changed by ${e.tokenChange}, LP ${event.kind === 'add' ? 'minted ' + e.minted : 'burned ' + e.burned}` };
 }

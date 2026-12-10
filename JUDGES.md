@@ -2,7 +2,7 @@
 
 Live site: https://oncomms.up.railway.app
 
-Each claim below has a command you can run and the result to expect. Everything except the last section runs from a fresh clone with no API keys.
+Each claim below has a command you can run and the result to expect. All of them run from a fresh clone with no API keys. Only making a new clip locally needs keys.
 
 ```
 git clone https://github.com/0xileri/oncomms && cd oncomms
@@ -98,11 +98,96 @@ Every trade, candle and pool detail comes from the CoinGecko onchain API; the en
 
 ## 7. Make a clip yourself
 
-On the live site, paste a Solana token mint or pool address, or pick a trending pool, and press **Call the match**. In one measured run (TWO / SOL, last 15 minutes, 519 trades) the clip was playable 25 seconds after the request and both MP4 files were ready 119 seconds after that.
+On the live site, paste a Solana token mint or pool address, or pick a trending pool, and press **Call the match**.
+
+How long it takes is recorded by the server for every clip:
+
+```
+npm run timing
+```
+
+Expected: a table of the last clips made on the live site. When this was written, over five clips of 35 to 634 trades, the clip was playable after a median of 23.0 seconds of work (worst 45.4) and both MP4 files were ready after a median of 143.0 seconds (worst 163.2). `npm run timing -- --new` makes a fresh clip and times it from your machine; it uses one of the day's 25 clips.
 
 To run the whole thing locally you need your own keys in `.env` (see `.env.example`): CoinGecko, a model key for the script, and a speech key.
 
-## What is not built
+## 8. The samples rebuild with no keys
 
-- Liquidity events are fetched and detected, but none fell inside a sample window, so no sample clip has a liquidity line.
-- Reading liquidity moves and LP burns from Solana RPC, and signing a clip with the author's wallet, are designed in `BUILD_PLAN.md` but not built.
+```
+npm run demo -- --no-site
+```
+
+Expected: three blocks starting `OK`, each ending
+
+```
+     number check: every line passes
+     clip data:    identical to the shipped clip.json
+     audio:        identical to the shipped audio.wav
+```
+
+For each sample it detects the events again from the stored trade record, runs the stored script through the number check, lays the clip out from the stored line timings, and mixes the crowd under the stored voice. The result has to equal the files in `samples/` byte for byte. Without `--no-site` it then starts the site locally and prints the three clip links.
+
+## 9. Liquidity is read from Solana, not only from the API
+
+Two stored windows show it. Both commands read Solana mainnet RPC live.
+
+```
+npm run liquidity -- --record records/pull-demoncoin.json
+```
+
+Expected: two events.
+
+```
+2026-12-10 22:29:26  add        199002000 tokens, about $12408.4
+2026-12-10 22:30:01  remove     164602000 tokens, about $12332.7
+```
+
+A pool is created, and 35 seconds later most of its liquidity leaves in one transaction (`5QbJbvjr…`). This is a PumpSwap pool, which CoinGecko's `liquidity_events` endpoint covers, so the stored record holds CoinGecko's version of the removal too (`records/pull-demoncoin.json`, field `liquidity`): the same transaction, the same second, the same kind, valued at $11,592. The two sources agree on what happened; the dollar values differ by 6% because the chain reading prices the move at the last trade.
+
+The site made a clip of this window 7 minutes after it happened, and its biggest line is the removal: https://oncomms.up.railway.app/clip/mmxi50oaca1d0
+
+```
+npm run verify -- https://oncomms.up.railway.app/clip/mmxi50oaca1d0
+```
+
+Expected: ends with a liquidity check, then `VERIFIED`:
+
+```
+Checking 1 liquidity event(s) against Solana mainnet
+PASS  liquidity remove 5QbJbvjr… is what the chain shows
+      pool balance changed by -164601507.416626, LP burned 4135.967746142
+```
+
+```
+npm run liquidity -- --record records/add-sol-usdc.json
+```
+
+Expected: five events starting `2026-12-10 11:34:05  add  2.50516 tokens, about $299.572`. This is a Raydium pool, which the CoinGecko endpoint does not cover, so the record's liquidity came from Solana only (`liquidityCoverage: "rpc"`), and `npm run detect -- records/add-sol-usdc.json` lists `Liquidity added: $300 … [rpc]`.
+
+How it works: the pool account is read to find its LP token and its two vaults. Each LP token transaction in the window is classified by what it did. LP minted and both vaults up is an add. LP burned and both vaults down is a removal. LP burned with the vaults untouched is an LP burn. `npm test -- liquidity` covers each case (8 tests).
+
+Limits, stated plainly:
+
+- Pools with no LP token (Orca, Raydium CLMM, Meteora DLMM, pump.fun bonding curves) are reported as not covered.
+- The USD value of a move read from Solana is the picked token's side at the last trade price, times two.
+- A move under $100, or under 0.25% of the window's traded value, does not become an event. That is why four of the five adds above are in the record but not in the event list.
+- A scan of 239 new and trending pools over 24 hours (`npm run scan:liquidity`; 87 of them have an LP token, 152 do not) found adds and removals but no LP burn, so the LP burn path is covered by tests on constructed transactions, not by a recorded one.
+
+## 10. The crowd follows the trading
+
+```
+npm test -- crowd
+```
+
+Expected: 8 tests pass. For each sample they check the crowd roars at the biggest buy and groans at the biggest sell, that its level moves with the buyers' share of traded value, that the voice stays well above it, and that the same clip always gives the same audio.
+
+## 11. Signing a clip
+
+On any clip page, **Sign this clip** asks a Solana wallet (Phantom, Solflare or Backpack) to send a memo transaction carrying the clip's two hashes. The site then reads that transaction back from Solana and only shows "called by" if the hashes, the pool and the signer all match. `npm run verify -- <clip URL>` checks the author's memo as well when a clip has one.
+
+What has been tested: the server side end to end with a keypair standing in for the wallet, including a signature for a different clip being refused. What has not: the click in a browser wallet.
+
+## Known limits
+
+- The number check confirms a number belongs to the event, not that it is attached to the right noun in the sentence.
+- Clips run 45 to 52 seconds, depending on how long the numbers take to say.
+- New clips are limited to 3 per visitor and 25 in total per day.

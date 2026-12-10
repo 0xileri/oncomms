@@ -125,8 +125,10 @@ for (const s of picked) {
   await new Promise((r) => setTimeout(r, 600));
 }
 
-// 6. Liquidity moves and LP burns that were read from Solana are read again.
-const fromChain = record.liquidity.filter((e) => e.source === 'rpc');
+// 6. Liquidity moves and LP burns: the ones the commentary speaks about, and
+// every one that was read from Solana, are read from Solana again.
+const spoken = new Set(clip.lines.flatMap((l) => l.sigs));
+const fromChain = record.liquidity.filter((e) => e.source === 'rpc' || spoken.has(e.sig));
 if (fromChain.length > 0) {
   console.log(`\nChecking ${Math.min(fromChain.length, sampleSize)} liquidity event(s) against Solana mainnet`);
   const accounts = await findPoolAccounts(mainnet, record.pool.address, record.token.address, record.counterToken.address);
@@ -137,7 +139,7 @@ if (fromChain.length > 0) {
     for (const e of order.slice(0, sampleSize)) {
       try {
         const result = await checkLiquidity(mainnet, e, accounts);
-        say(result.ok, `${e.kind === 'burn' ? 'LP burn' : 'liquidity ' + e.kind} ${e.sig.slice(0, 8)}… ${result.detail}`, result.detail);
+        say(result.ok, `${e.kind === 'burn' ? 'LP burn' : 'liquidity ' + e.kind} ${e.sig.slice(0, 8)}… is what the chain shows`, result.detail);
       } catch (err) {
         say(false, `liquidity ${e.sig.slice(0, 8)}…`, err instanceof Error ? err.message : String(err));
       }

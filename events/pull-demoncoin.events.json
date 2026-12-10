@@ -1,0 +1,159 @@
+{
+ "version": 1,
+ "pool": "A9qzLqndWYxNWirWehGGw5RkgCQZ5GtCqcarvJaxBbWz",
+ "token": {
+  "address": "FC1EfFj1rD8SE7K3N1uFmuRpPy1VM67WGqFntMMN4oTw",
+  "symbol": "DEMONCOIN"
+ },
+ "window": {
+  "from": 1796941680,
+  "to": 1796942040
+ },
+ "recordHash": "ddada262de8d58fc66353cf07cd9ec6585f6e2a904fb6209abb339e0d6d40e5d",
+ "events": [
+  {
+   "id": "kickoff-1",
+   "type": "kickoff",
+   "ts": 1796941766,
+   "sigs": [
+    "3vptAW1uxoi522MWfVsXa3jz4TbxYG6d6BjjvwBiwiwxJPBsGj7gE7jzbsuUCkJnGcG3Jru4EyQK1gmDWH8M26Ti"
+   ],
+   "data": {
+    "priceUsd": 0.0000282276,
+    "poolCreatedInWindow": true
+   },
+   "score": 25
+  },
+  {
+   "id": "crowd-1",
+   "type": "crowd",
+   "ts": 1796941766,
+   "sigs": [],
+   "data": {
+    "buyers": 102,
+    "sellers": 60,
+    "buys": 115,
+    "sells": 145,
+    "trades": 260,
+    "buyUsd": 8624.48,
+    "sellUsd": 7524,
+    "flaggedTrades": 1
+   },
+   "score": 55.4
+  },
+  {
+   "id": "big_buy-1",
+   "type": "big_buy",
+   "ts": 1796941766,
+   "sigs": [
+    "3vptAW1uxoi522MWfVsXa3jz4TbxYG6d6BjjvwBiwiwxJPBsGj7gE7jzbsuUCkJnGcG3Jru4EyQK1gmDWH8M26Ti"
+   ],
+   "data": {
+    "usd": 530.8,
+    "tokenAmount": 18804200,
+    "priceUsd": 0.0000282276,
+    "wallet": "BNU85fPq8vpy7yaV4fs4y1a8qAaSf6Xsg8T1xZ5WPrdL",
+    "aboveP99": true,
+    "thresholdUsd": 381
+   },
+   "score": 49.6
+  },
+  {
+   "id": "buy_run-1",
+   "type": "buy_run",
+   "ts": 1796941766,
+   "sigs": [
+    "3vptAW1uxoi522MWfVsXa3jz4TbxYG6d6BjjvwBiwiwxJPBsGj7gE7jzbsuUCkJnGcG3Jru4EyQK1gmDWH8M26Ti",
+    "4GAoYZDguA5LXA8kRJG2k3kX6MAKFrAAgopPYCVfemfhKeKZtD4JM7CZYoe9JonHLdZZWsyWuCdvjccggPzErihc"
+   ],
+   "data": {
+    "count": 8,
+    "usd": 617.71,
+    "seconds": 5,
+    "wallets": 8
+   },
+   "score": 28
+  },
+  {
+   "id": "new_high-1",
+   "type": "new_high",
+   "ts": 1796941785,
+   "sigs": [
+    "5KJ147ap8XMeFXAX5QD8fxTDYC7m6G69eVWksperdPnmSU7ztSd8w8ugttzCkmNGUQzxAs7DDPXQ58JYfZGJkG8r"
+   ],
+   "data": {
+    "priceUsd": 0.0000476576,
+    "pctFromKickoff": 68.8
+   },
+   "score": 80
+  },
+  {
+   "id": "sell_run-1",
+   "type": "sell_run",
+   "ts": 1796941786,
+   "sigs": [
+    "5dPv6uboS7VVCSfTDf5eDMoMc4nncK929eTsTzQAgPKLDK7whpwX48UHmpwk15sXZyaja7RFz1SKFmtQpp3FvNws",
+    "2peEoUvwgwhtg1DdXVvWQ6EPKS9oWpN4xatck1ucM662Hs4UnA8DdxA3oB1SasTjhUnnhivhE7t5hW6tFuqbBBqN"
+   ],
+   "data": {
+    "count": 20,
+    "usd": 528.34,
+    "seconds": 2,
+    "wallets": 18
+   },
+   "score": 40
+  },
+  {
+   "id": "liquidity_remove-1",
+   "type": "liquidity_remove",
+   "ts": 1796941801,
+   "sigs": [
+    "5QbJbvjrkWAkFesgX9mtkG9Sb8UG9i95mcgkyMhkufHcQ55nh3RAoQGVMBPeGdWDSvh6vB6FFvn6cmvspdDLrY4b"
+   ],
+   "data": {
+    "usd": 11592.37,
+    "wallet": "BNU85fPq8vpy7yaV4fs4y1a8qAaSf6Xsg8T1xZ5WPrdL",
+    "source": "coingecko"
+   },
+   "score": 84.5
+  },
+  {
+   "id": "new_low-1",
+   "type": "new_low",
+   "ts": 1796941829,
+   "sigs": [
+    "395CrwSUE3nsxav2as5xCshHLZf7JENMJDwDKERAYM56uPCx9Rjfck7nSoYsELkT9fi53C6keuuEEVeXu4EqpZFh"
+   ],
+   "data": {
+    "priceUsd": 0.0000036064,
+    "pctFromKickoff": -87.2
+   },
+   "score": 80
+  },
+  {
+   "id": "full_time-1",
+   "type": "full_time",
+   "ts": 1796941829,
+   "sigs": [
+    "395CrwSUE3nsxav2as5xCshHLZf7JENMJDwDKERAYM56uPCx9Rjfck7nSoYsELkT9fi53C6keuuEEVeXu4EqpZFh"
+   ],
+   "data": {
+    "priceUsd": 0.0000036064,
+    "pctFromKickoff": -87.2,
+    "trades": 260,
+    "volumeUsd": 16148.48,
+    "seconds": 63
+   },
+   "score": 55
+  }
+ ],
+ "selected": [
+  "crowd-1",
+  "big_buy-1",
+  "new_high-1",
+  "sell_run-1",
+  "liquidity_remove-1",
+  "new_low-1",
+  "full_time-1"
+ ]
+}

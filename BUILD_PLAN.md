@@ -119,10 +119,11 @@ Stored per clip: trade record, event list, script, audio, clip data, MP4s, statu
 | No number is invented | `npm test -- numbers` | Every published sample line passes the number check |
 | No line names a person or a motive | `npm test -- claims` | Identity, intent and advice wording is rejected; no sample line has any |
 | The samples rebuild with no keys | `npm run demo -- --no-site` | Each sample rebuilds to the clip data and audio the repo ships, byte for byte |
-| Liquidity is read from Solana | `npm run liquidity -- --record records/pull-two.json` | The same removal CoinGecko reports for that window, found from the LP token's own transactions |
+| Liquidity is read from Solana | `npm run liquidity -- --record records/pull-demoncoin.json` | The same removal CoinGecko reports for that window, found from the LP token's own transactions |
+| A liquidity line is checked like a trade | `npm run verify -- https://oncomms.up.railway.app/clip/mmxi50oaca1d0` | The removal the clip shouts about is read from mainnet again; ends `VERIFIED` |
 | The speed figures are measured | `npm run timing` | The last clips made on the live site, with the seconds each took |
 
-Measured on the live site: a clip was playable 25 seconds after the request, and both MP4s were ready 119 seconds after that (one run, 519 trades).
+Measured on the live site over five clips of 35 to 634 trades: playable after a median of 23.0 seconds of work (worst 45.4), both MP4s ready after a median of 143.0 seconds (worst 163.2).
 
 ## 6. Build stages
 
