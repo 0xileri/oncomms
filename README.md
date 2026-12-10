@@ -40,7 +40,7 @@ Each step also runs by itself:
 npm run record -- --pool <pool address> --minutes 30 --name my-window
 npm run detect -- records/my-window.json
 npm run hash -- records/my-window.json
-npm run script -- events/my-window.events.json
+npm run script -- records/my-window.json
 npm run voice -- scripts/my-window.script.json
 npm run clip -- my-window
 ```

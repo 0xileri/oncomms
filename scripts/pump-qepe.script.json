@@ -1,0 +1,71 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "lines": [
+  {
+   "eventId": "big_buy-1",
+   "ts": 1796862000,
+   "sigs": [
+    "GwjZwx2mHr8UD7N16AURas9LRNFvopoiwPjfCE69A9h9R5Kp76cMX5fShtNow6GqbXKtkM6mN3UnDGYqqPvKvy5"
+   ],
+   "caption": "Kick-off for QEPE, and one wallet opens with a $2,038 buy.",
+   "spoken": "Kick-off for QEPE, and one wallet opens with a two thousand and thirty-eight dollar buy."
+  },
+  {
+   "eventId": "big_buy-2",
+   "ts": 1796863400,
+   "sigs": [
+    "naZhugH46FadHPfuhL8v8wdh5tBLBbMuXtLH8YkjfRT4JNkcLQwZsmL4GuxukdDzCB41ZamtpcDzdGmAJBLoEg4"
+   ],
+   "caption": "Another heavy boot forward: a single buy of $1,971.",
+   "spoken": "Another heavy boot forward: a single buy of one thousand nine hundred and seventy-one dollars."
+  },
+  {
+   "eventId": "big_sell-2",
+   "ts": 1796863449,
+   "sigs": [
+    "4XEzNgmwu6GdRs8LSFVH1Nf8r3M9MGfC9ug7ZttMhiRDLusQ8PobgeLaEScU2k9Cz1W3hfjJUv8iH6JxLHWrsSEB"
+   ],
+   "caption": "Counter-attack! A $1,321 sell tests the defence. The crowd holds its breath...",
+   "spoken": "Counter-attack! A one thousand three hundred and twenty-one dollar sell tests the defence. The crowd holds its breath..."
+  },
+  {
+   "eventId": "new_high-1",
+   "ts": 1796863470,
+   "sigs": [
+    "JJ2fQMj3zTkgbRZZftMmLgmMfQxH16vxs4eHwEjBzpfp1PK2SiDYXxqCnQpfBXVNX9iBZsK1Bqfrg7T4STMpGFo"
+   ],
+   "caption": "AND IT'S IN! 00:44 — TOP OF THE WINDOW, UP 321.8% FROM KICK-OFF!",
+   "spoken": "AND IT'S IN! zero forty-four — TOP OF THE WINDOW, UP three hundred and twenty-one point eight percent FROM KICK-OFF!"
+  },
+  {
+   "eventId": "comeback-1",
+   "ts": 1796863470,
+   "sigs": [
+    "5KqYk9BgwZs9LnaqDkieXPV28qV62tAoA9KoNunqsbkZMiQHumJK31aquZp68teyiQowmRTtMqGf4yxPEYbVij7a",
+    "JJ2fQMj3zTkgbRZZftMmLgmMfQxH16vxs4eHwEjBzpfp1PK2SiDYXxqCnQpfBXVNX9iBZsK1Bqfrg7T4STMpGFo"
+   ],
+   "caption": "What a turnaround: 380.8% up off the low in 1,602 seconds.",
+   "spoken": "What a turnaround: three hundred and eighty point eight percent up off the low in one thousand six hundred and two seconds."
+  },
+  {
+   "eventId": "big_sell-3",
+   "ts": 1796863473,
+   "sigs": [
+    "5Xofjf1t6scxJ6zC3rJUnEN44ykLMZxbe3fMNqzZUqRm4JCauwiVTbBufDWCNGvKLZjKcQLXixFHGjmpk8BoYLUB"
+   ],
+   "caption": "Straight back the other way, a $1,192 sell.",
+   "spoken": "Straight back the other way, a one thousand one hundred and ninety-two dollar sell."
+  },
+  {
+   "eventId": "full_time-1",
+   "ts": 1796863500,
+   "sigs": [
+    "5eDhXyVVtPcQZzQejbfZDFdMMqVQzQzn2fxUvhT2BZgSyBq4HVgKMcpHrn76LeEu4zKx9P2thdviqDjWvoip5arW"
+   ],
+   "caption": "Full time. Up 277.6%, over 5,400 trades.",
+   "spoken": "Full time. Up two hundred and seventy-seven point six percent, over five thousand four hundred trades."
+  }
+ ],
+ "dropped": [],
+ "attempts": 1
+}

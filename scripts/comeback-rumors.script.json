@@ -1,0 +1,71 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "lines": [
+  {
+   "eventId": "big_buy-1",
+   "ts": 1796771221,
+   "sigs": [
+    "3nYEkpYHL6gbMYz12xDRrn6qK5fvMv4S3XbW1WBHHCMbeDx7433o8AxA4siPpXU5e5iA8S4c485mvSrW8EuoVQ2C"
+   ],
+   "caption": "Kick-off on RUMORS, and one wallet opens with a $1,586 buy.",
+   "spoken": "Kick-off on RUMORS, and one wallet opens with a one thousand five hundred and eighty-six dollar buy."
+  },
+  {
+   "eventId": "new_low-1",
+   "ts": 1796771630,
+   "sigs": [
+    "3634Hi8o691sGnuhdjZrXeXygt253Zwbs5Vn8oxrYh5WJFQUPgHbVvvLy2iN45XtV8NVnNTSawXMUgnVbpijc5cL"
+   ],
+   "caption": "But the pitch tilts. Down 22.7% from the opening price.",
+   "spoken": "But the pitch tilts. Down twenty-two point seven percent from the opening price."
+  },
+  {
+   "eventId": "big_buy-2",
+   "ts": 1796771749,
+   "sigs": [
+    "3zbiDP7sh9urTaCxyayKGj35JC5BDGpUeimZLXZogxYDzn8V7Y6MANKcWLutSQ6FKrm8f2DGxARZ8XYL8Cq4w1d7"
+   ],
+   "caption": "Pressure building... a single $1,985 buy lands in the box...",
+   "spoken": "Pressure building... a single one thousand nine hundred and eighty-five dollar buy lands in the box..."
+  },
+  {
+   "eventId": "comeback-1",
+   "ts": 1796771749,
+   "sigs": [
+    "3634Hi8o691sGnuhdjZrXeXygt253Zwbs5Vn8oxrYh5WJFQUPgHbVvvLy2iN45XtV8NVnNTSawXMUgnVbpijc5cL",
+    "4tkoVob99KfcdM5vLwqYvtAo2efZo4rHfsFfPAVuSytPKpFgZrD3fW3WackdFhG5y3ZSwrC9c2XPyhsvMwgJ8RRi"
+   ],
+   "caption": "AND THE COUNTER-ATTACK IS ON! UP 47.1% FROM THE LOW AT 23:15!",
+   "spoken": "AND THE COUNTER-ATTACK IS ON! UP forty-seven point one percent FROM THE LOW AT twenty-three fifteen!"
+  },
+  {
+   "eventId": "big_sell-2",
+   "ts": 1796772005,
+   "sigs": [
+    "5s8MrzDRKGMsSfp4aSsKSqCh6y7ADXZ57Kt4bN4mAXSYAkfkidxkPLppiqdJRJ4iW2QCBZ8TN5Gj1bXBF6bCkVf"
+   ],
+   "caption": "Possession swings back. A $1,075 sell.",
+   "spoken": "Possession swings back. A one thousand and seventy-five dollar sell."
+  },
+  {
+   "eventId": "big_sell-3",
+   "ts": 1796772005,
+   "sigs": [
+    "64XaygwY9QgPMk2nPzwwXyqDbcSRQC9WbnWLo57N1mJJvTRiqi4hXpH7p8szoadXymNW1umocnp1qWwfiexL8gPm"
+   ],
+   "caption": "Same second, another sell: $1,016.",
+   "spoken": "Same second, another sell: one thousand and sixteen dollars."
+  },
+  {
+   "eventId": "full_time-1",
+   "ts": 1796772600,
+   "sigs": [
+    "4d9r8JmUca5yUQsb9ndoaMMzeHDh4mJR7i2aGiCM7TDKtgymeVBTNKs4DYL66Rs6NpSbpitSB2zzusqZ4zYntXSy"
+   ],
+   "caption": "Full time. Down 1.3%, after nearly 6,000 trades.",
+   "spoken": "Full time. Down one point three percent, after nearly six thousand trades."
+  }
+ ],
+ "dropped": [],
+ "attempts": 1
+}

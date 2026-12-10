@@ -29,7 +29,7 @@ describe('spoken numbers', () => {
       'two thousand eight hundred and sixteen buyers through the turnstiles, and only twenty-nine found the exit!',
     );
     expect(toSpoken('A $13,940 buy at 17:28:14, up 39.1%.')).toBe(
-      'A thirteen thousand nine hundred and forty dollars buy at seventeen twenty-eight and fourteen seconds, up thirty-nine point one percent.',
+      'A thirteen thousand nine hundred and forty dollar buy at seventeen twenty-eight and fourteen seconds, up thirty-nine point one percent.',
     );
     expect(toSpoken('Just $0.37 changes hands.')).toBe('Just thirty-seven cents changes hands.');
   });
@@ -171,5 +171,12 @@ describe('facts', () => {
     const f = factsFor(e, 'TEST');
     expect(f.facts).toEqual({ 'fall from the opening price': '29.4%' });
     expect(checkLine('Down 29.4% from the opening whistle!', f).ok).toBe(true);
+  });
+});
+
+describe('amounts before a noun', () => {
+  it('says "dollar sell", not "dollars sell"', () => {
+    expect(toSpoken('A single $2,326 sell.')).toBe('A single two thousand three hundred and twenty-six dollar sell.');
+    expect(toSpoken('He sells $2,326.')).toBe('He sells two thousand three hundred and twenty-six dollars.');
   });
 });

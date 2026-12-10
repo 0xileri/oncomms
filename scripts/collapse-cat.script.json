@@ -1,0 +1,70 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "lines": [
+  {
+   "eventId": "big_buy-1",
+   "ts": 1796859071,
+   "sigs": [
+    "2CaLUnjesSboCtd7HTnPidTJsxtA1pKAidyHqH3BVL5pGQ2q5pqZq2ED5V1AknAHCNEZgWi42XCKDnxsskFya14u"
+   ],
+   "caption": "Kick-off on CAT, and one wallet opens the scoring with a $868 buy.",
+   "spoken": "Kick-off on CAT, and one wallet opens the scoring with a eight hundred and sixty-eight dollar buy."
+  },
+  {
+   "eventId": "new_high-1",
+   "ts": 1796859459,
+   "sigs": [
+    "43APCPsy1QX1Rvxt8Tiww7hdVrk1CyW6hfkusm996MfsvRmCn7aPtNDVNQ6SWhPq9bgm7vVf2LkbAj3KnCYay3Kv"
+   ],
+   "caption": "CAT climbs to the peak of the window, 21.3% above the open.",
+   "spoken": "CAT climbs to the peak of the window, twenty-one point three percent above the open."
+  },
+  {
+   "eventId": "big_sell-1",
+   "ts": 1796859769,
+   "sigs": [
+    "2teJ3fGj58cCWLGKukFJXbxTCMZe82kYegDrzSNi3sehTBWJW5HkBhM68c6yrcV9vjFEP67WvRRj2xD8eFg3ovNT"
+   ],
+   "caption": "Then possession flips. A single $2,326 sell, the biggest shot yet.",
+   "spoken": "Then possession flips. A single two thousand three hundred and twenty-six dollar sell, the biggest shot yet."
+  },
+  {
+   "eventId": "big_buy-3",
+   "ts": 1796859781,
+   "sigs": [
+    "4qiR3bhmmqkfc59irBj173YKxatdV6LTq1FGiXguNDnDKZHBzcRQcs6VGz5W9zn7fo3ykiF1a4odogCwtRrXQUj"
+   ],
+   "caption": "A $613 buy answers back, a quick counter-attack.",
+   "spoken": "A six hundred and thirteen dollar buy answers back, a quick counter-attack."
+  },
+  {
+   "eventId": "big_sell-3",
+   "ts": 1796859803,
+   "sigs": [
+    "MTctk5KrszxS635qXwjDhWGnBeCizTS3fQaxG7txdqoMZ6eSnLZ4AhwfyAV8PtidGLge7xZ6ZTMV8zeZ1ZEGPff"
+   ],
+   "caption": "Another $1,459 sell. The crowd goes quiet. Something is coming...",
+   "spoken": "Another one thousand four hundred and fifty-nine dollar sell. The crowd goes quiet. Something is coming..."
+  },
+  {
+   "eventId": "new_low-1",
+   "ts": 1796860433,
+   "sigs": [
+    "3xPziqHWR4v7PLtnJv6oxKGNnG2NofpX1hNxna2LeUDuuEr9U3p4wYqHinxwsgGZZLevWeeGR9Gudd8mLVTtYBpj"
+   ],
+   "caption": "23:53, AND IT CAVES IN! CAT DOWN 89% FROM THE OPEN!",
+   "spoken": "twenty-three fifty-three, AND IT CAVES IN! CAT DOWN eighty-nine percent FROM THE OPEN!"
+  },
+  {
+   "eventId": "full_time-1",
+   "ts": 1796860500,
+   "sigs": [
+    "5hNSTGUFFhmpHWacMm4uPeYu32A7YtekbHofxBUC7XkSyo4Lt1enVh5Ka9RSKQJZie8GstSVMhpgme47hudPYgbg"
+   ],
+   "caption": "Full time. Down 88.3%, over 5,400 trades played.",
+   "spoken": "Full time. Down eighty-eight point three percent, over five thousand four hundred trades played."
+  }
+ ],
+ "dropped": [],
+ "attempts": 1
+}

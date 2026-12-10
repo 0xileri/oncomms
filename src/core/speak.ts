@@ -150,5 +150,6 @@ export function toSpoken(line: string): string {
   for (const t of findNumbers(line).reverse()) {
     out = out.slice(0, t.start) + tokenToWords(t) + out.slice(t.end);
   }
-  return out;
+  // "$2,326 sell" is said "…dollar sell": an amount before the thing it describes is singular.
+  return out.replace(/\bdollars(?= (?:sell|buy|sale|trade|order|purchase|bid)\b)/gi, 'dollar');
 }
