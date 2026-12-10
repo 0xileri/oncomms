@@ -96,7 +96,7 @@ Stored per clip: trade record, event list, script, audio, clip data, MP4s, statu
 ## 4. Solana integration
 
 1. **Every line links to its transaction(s)** on Solscan.
-2. **Match report onchain.** The trade record and the event list are each hashed (SHA-256 of canonical JSON) and written to Solana in a memo transaction signed by the On Comms wallet. The memo also carries the pool address and the window. Reports are on devnet today; mainnet is a configuration change.
+2. **Match report onchain.** The trade record and the event list are each hashed (SHA-256 of canonical JSON) and written to Solana in a memo transaction signed by the On Comms wallet. The memo also carries the pool address and the window. Reports are on mainnet.
 3. **`verify` script** takes a sample or the URL of any clip on the site. It recomputes the record hash, re-derives the event list from the record, reads the memo back from Solana and compares both hashes and the signer, then fetches a sample of the trades from Solana mainnet RPC. For each trade it checks that the transaction succeeded, has the recorded block time, includes the pool, was signed by the recorded wallet, and moved the recorded amount of the token out of the pool (a buy) or into it (a sell). The pool's balance is checked, not the sender's, because a sender can pass the tokens on within the same transaction, as an arbitrage does.
 
 Designed, not built:
@@ -124,5 +124,5 @@ Measured on the live site: a clip was playable 25 seconds after the request, and
 | **1. Events** | Fetch, stored trade record and event detector on three recorded windows: a collapse, a pump, a comeback | Done |
 | **2. Voice** | Script prompt, number check, spoken-number converter, speech in one voice | Done |
 | **3. Clip** | Chart and captions synced to audio, MP4 render, clip page with clickable lines, "Call the match" | Done |
-| **4. Proof** | Match report memo tx, `verify` and `hash` scripts, `JUDGES.md`, deploy | Done on devnet |
+| **4. Proof** | Match report memo tx, `verify` and `hash` scripts, `JUDGES.md`, deploy | Done |
 | **5. Submission** | README with setup, `.env.example`, "How CoinGecko API is used", "How Solana is used" and screenshots; demo video of at most 3 minutes | In progress |

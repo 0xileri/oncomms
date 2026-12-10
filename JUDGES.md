@@ -49,11 +49,11 @@ Open the memo transaction and read the same two values in its memo:
 
 | Clip | Window (UTC) | Match report |
 |---|---|---|
-| Collapse, CAT / SOL | 2026-12-09 23:25 to 23:55 | [My12r3Lg…](https://solscan.io/tx/My12r3LgCv3mu1YjR35B89SuLsPPnVs6CinWJzH8oWx4AG47ngh9ABycgCCSLE1Q7vedssouHqu812utZ6aJq9b?cluster=devnet) |
-| Pump, QEPE / WBTC | 2026-12-10 00:15 to 00:45 | [4cW7xQHE…](https://solscan.io/tx/4cW7xQHEkMTGBsQi55hh4rgKBD2yzL5Gyw7yFzs17hm4hpeMnHrr3Ts5J6paDZWPaTsBAteb2p9ypdHEuMtUp9JY?cluster=devnet) |
-| Comeback, RUMORS / SOL | 2026-12-08 23:06 to 23:30 | [3KZHUixT…](https://solscan.io/tx/3KZHUixTjx1azWW6bj8GcX9YNq2SAD3gGnkx2GjHzeTavTWyvjBYtB9Jh5gZQX7EmtH2VwrB3xMy4F4puqrEyEEE?cluster=devnet) |
+| Collapse, CAT / SOL | 2026-12-09 23:25 to 23:55 | [2hNmdny1…](https://solscan.io/tx/2hNmdny1S81bFYSKd59kfukdyPE6uyxzBqxV4jzLr7VQrdzvDxhKrtdj443QcRNu3UfT318fcnxsWsRvZW2bBEH5) |
+| Pump, QEPE / WBTC | 2026-12-10 00:15 to 00:45 | [4U3KXJ9L…](https://solscan.io/tx/4U3KXJ9LH5TdgPNVxT6kEKvtawPRFRKZpHGioXkmoHngFLh7NZtLPfHgbUA3bxp3VMTJphqYs65qVe5ox45A1NSZ) |
+| Comeback, RUMORS / SOL | 2026-12-08 23:06 to 23:30 | [25iF4My9…](https://solscan.io/tx/25iF4My9Khb8CbUs3SL3M3sikPNLvWqMdSvN2nT1UZ4P6uR1D7azjiTXw45oAWpQowJRCAaoprcWr3idTj2QjiEu) |
 
-The reports are on Solana **devnet**, signed by `E3PsBDn26EYavoxU72EdrF68tqM6kUsdrJ4cFmjzHmnZ`. The trades they describe are on mainnet.
+The reports are on Solana **mainnet**, signed by the On Comms wallet `E3PsBDn26EYavoxU72EdrF68tqM6kUsdrJ4cFmjzHmnZ`.
 
 ## 3. Detection is deterministic
 
@@ -104,6 +104,5 @@ To run the whole thing locally you need your own keys in `.env` (see `.env.examp
 
 ## What is not built
 
-- Match reports are on devnet, not mainnet.
 - Liquidity events are fetched and detected, but none fell inside a sample window, so no sample clip has a liquidity line.
 - Reading liquidity moves and LP burns from Solana RPC, and signing a clip with the author's wallet, are designed in `BUILD_PLAN.md` but not built.

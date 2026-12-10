@@ -71,7 +71,7 @@ Data by CoinGecko API.
 ## How Solana is used
 
 - **Every line links to its transaction.** Each event carries the Solana signatures it was derived from, and the clip page links them to Solscan.
-- **Match report onchain.** The trade record and the event list are each hashed (SHA-256 of canonical JSON) and written to Solana in a memo transaction signed by the On Comms wallet. The clip page links to it. Currently on devnet.
+- **Match report onchain.** The trade record and the event list are each hashed (SHA-256 of canonical JSON) and written to Solana in a memo transaction signed by the On Comms wallet. The clip page links to it. Reports are on mainnet.
 - **`npm run verify`** checks a clip without trusting the site:
 
 ```

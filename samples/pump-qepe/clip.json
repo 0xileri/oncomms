@@ -1058,9 +1058,9 @@
  },
  "source": "coingecko-pro",
  "report": {
-  "cluster": "devnet",
-  "signature": "4cW7xQHEkMTGBsQi55hh4rgKBD2yzL5Gyw7yFzs17hm4hpeMnHrr3Ts5J6paDZWPaTsBAteb2p9ypdHEuMtUp9JY",
+  "cluster": "mainnet-beta",
+  "signature": "4U3KXJ9LH5TdgPNVxT6kEKvtawPRFRKZpHGioXkmoHngFLh7NZtLPfHgbUA3bxp3VMTJphqYs65qVe5ox45A1NSZ",
   "wallet": "E3PsBDn26EYavoxU72EdrF68tqM6kUsdrJ4cFmjzHmnZ",
-  "slot": 531682943
+  "slot": 479959997
  }
 }

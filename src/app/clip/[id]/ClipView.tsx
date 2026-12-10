@@ -1,7 +1,7 @@
 'use client';
 
-import { Player, type PlayerRef } from '@remotion/player';
-import { useEffect, useRef, useState } from 'react';
+import { Player, Thumbnail, type PlayerRef } from '@remotion/player';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClipData } from '../../../core/clip-types';
 import { Clip, FPS } from '../../../video/Clip';
 import { Downloads } from './Downloads';
@@ -27,6 +27,29 @@ export function ClipView({ clip, startAt = 0 }: { clip: ClipData; startAt?: numb
     p.addEventListener('frameupdate', onFrame);
     return () => p.removeEventListener('frameupdate', onFrame);
   }, []);
+
+  // Before the first play, show the clip's biggest moment instead of an empty chart.
+  const frames = Math.ceil(clip.durationSeconds * FPS);
+  const loudest = clip.lines.reduce<(typeof clip.lines)[number] | undefined>((best, l) => {
+    const caps = (x: string): number => x.replace(/[^A-Z]/g, '').length;
+    return !best || caps(l.caption) > caps(best.caption) ? l : best;
+  }, undefined);
+  const posterFrame = Math.min(frames - 1, Math.round(((loudest?.start ?? 0) + 1.2) * FPS));
+  const renderPoster = useCallback(
+    () => (
+      <Thumbnail
+        component={Clip}
+        inputProps={{ clip: { ...clip, audio: '' } }}
+        frameToDisplay={posterFrame}
+        durationInFrames={frames}
+        fps={FPS}
+        compositionWidth={1080}
+        compositionHeight={1920}
+        style={{ width: '100%', height: '100%' }}
+      />
+    ),
+    [clip, posterFrame, frames],
+  );
 
   let active = -1;
   clip.lines.forEach((l, i) => {
@@ -55,6 +78,8 @@ export function ClipView({ clip, startAt = 0 }: { clip: ClipData; startAt?: numb
           style={{ width: '100%', aspectRatio: '9 / 16' }}
           controls
           clickToPlay
+          renderPoster={startAt > 0 ? undefined : renderPoster}
+          showPosterWhenUnplayed={startAt <= 0}
           acknowledgeRemotionLicense
         />
       </div>
