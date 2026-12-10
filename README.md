@@ -8,7 +8,7 @@ Built for the Long Tail hackathon (CoinGecko API × Superteam), Analytics, Data 
 
 ## Status
 
-Live at https://oncomms-web-production.up.railway.app
+Live at https://oncomms.up.railway.app
 
 What works today:
 
