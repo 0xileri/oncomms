@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClipData } from '../../../core/clip-types';
 import { Clip, FPS } from '../../../video/Clip';
 import { Downloads } from './Downloads';
+import { SignClip } from './SignClip';
 
 function utc(ts: number): string {
   return new Date(ts * 1000).toISOString().slice(11, 19);
@@ -136,6 +137,7 @@ export function ClipView({ clip, startAt = 0 }: { clip: ClipData; startAt?: numb
               'Not written to Solana yet'
             )}
           </dd>
+          <SignClip id={clip.id} canSign={clip.report !== undefined} />
           <dt>Check it yourself</dt>
           <dd>npm run verify -- {origin}/clip/{clip.id}</dd>
         </dl>

@@ -26,6 +26,8 @@ export interface ReportMemo {
   record: string;
   /** SHA-256 of the canonical event list. */
   events: string;
+  /** Present on the second memo, signed by the person who made the clip. */
+  signed?: 'author';
 }
 
 /** The memo for a clip. */
@@ -64,6 +66,25 @@ export async function writeReport(memo: ReportMemo, wallet: Keypair, c: Cluster 
   const signature = await sendAndConfirmTransaction(connection, new Transaction().add(instruction), [wallet], { commitment: 'confirmed' });
   const tx = await connection.getTransaction(signature, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 });
   return { cluster: c, signature, wallet: wallet.publicKey.toBase58(), slot: tx?.slot ?? 0 };
+}
+
+/**
+ * Build the transaction a clip's author signs: the same memo as the match
+ * report, marked as the author's, with the author as signer and fee payer.
+ * Returned unsigned, base64, for the author's wallet to sign and send.
+ */
+export async function prepareAuthorTx(memo: ReportMemo, author: string, c: Cluster): Promise<string> {
+  const connection = new Connection(rpcUrl(c), 'confirmed');
+  const payer = new PublicKey(author);
+  const instruction = new TransactionInstruction({
+    programId: MEMO_PROGRAM,
+    keys: [{ pubkey: payer, isSigner: true, isWritable: false }],
+    data: Buffer.from(JSON.stringify({ ...memo, signed: 'author' } satisfies ReportMemo), 'utf8'),
+  });
+  const tx = new Transaction().add(instruction);
+  tx.feePayer = payer;
+  tx.recentBlockhash = (await connection.getLatestBlockhash('confirmed')).blockhash;
+  return tx.serialize({ requireAllSignatures: false, verifySignatures: false }).toString('base64');
 }
 
 export interface ReportOnChain {

@@ -70,6 +70,27 @@ async function readJson<T>(file: string | null): Promise<T | null> {
   }
 }
 
+/** The trade record a clip was made from. A sample's record is in the repo's records folder. */
+export async function recordFile(id: string): Promise<string | null> {
+  const own = await clipFile(id, 'record.json');
+  if (own) return own;
+  if (!validId(id)) return null;
+  const sample = path.join(process.cwd(), 'records', `${id}.json`);
+  return (await exists(sample)) ? sample : null;
+}
+
+/** Who signed a clip as its author, once they have. */
+export interface AuthorRef {
+  cluster: 'devnet' | 'mainnet-beta';
+  signature: string;
+  wallet: string;
+  slot: number;
+}
+
+export async function getAuthor(id: string): Promise<AuthorRef | null> {
+  return readJson<AuthorRef>(await clipFile(id, 'author.json'));
+}
+
 export async function getClip(id: string): Promise<ClipData | null> {
   return readJson<ClipData>(await clipFile(id, 'clip.json'));
 }

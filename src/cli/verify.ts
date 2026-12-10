@@ -30,6 +30,8 @@ const sampleSize = Number(args.trades ?? 5);
 
 let clip: ClipData;
 let record: TradeRecord;
+type Author = { cluster: 'devnet' | 'mainnet-beta'; signature: string; wallet: string };
+const signedBy: { author: Author | null } = { author: null };
 if (/^https?:\/\//.test(target)) {
   const url = new URL(target);
   const id = url.pathname.split('/').filter(Boolean).pop();
@@ -40,6 +42,7 @@ if (/^https?:\/\//.test(target)) {
   };
   clip = (await get('data')) as ClipData;
   record = (await get('record')) as TradeRecord;
+  signedBy.author = ((await get('author')) as { author: Author | null }).author;
 } else {
   clip = JSON.parse(await readFile(`samples/${target}/clip.json`, 'utf8')) as ClipData;
   record = JSON.parse(await readFile(`records/${target}.json`, 'utf8')) as TradeRecord;
@@ -81,6 +84,19 @@ if (!clip.report) {
     say(onchain.signers.includes(clip.report.wallet), 'Match report is signed by the On Comms wallet', clip.report.wallet);
   } catch (err) {
     say(false, 'Match report is onchain', err instanceof Error ? err.message : String(err));
+  }
+}
+
+// The author's signature, when the clip has one.
+const author = signedBy.author;
+if (author) {
+  try {
+    const onchain = await readReport(author);
+    const same = onchain.memo.signed === 'author' && onchain.memo.record === recordHash && onchain.memo.events === eventsHash;
+    say(same && onchain.signers[0] === author.wallet, 'Author memo carries the same hashes and is signed by the "called by" wallet', `${author.wallet}
+      ${explorerUrl(author)}`);
+  } catch (err) {
+    say(false, 'Author signature is onchain', err instanceof Error ? err.message : String(err));
   }
 }
 
