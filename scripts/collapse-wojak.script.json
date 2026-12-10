@@ -1,0 +1,69 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "lines": [
+  {
+   "eventId": "crowd-1",
+   "ts": 1796906817,
+   "sigs": [],
+   "caption": "Kick-off on WOJAK: 129 wallets buying, 93 selling through the turnstiles.",
+   "spoken": "Kick-off on WOJAK: one hundred and twenty-nine wallets buying, ninety-three selling through the turnstiles."
+  },
+  {
+   "eventId": "big_buy-1",
+   "ts": 1796906817,
+   "sigs": [
+    "UvsViVuwgdnMT8aBb6CWevzUUXzNRtyeUPe58TbHtnB8YTmDo7TYD6nuVyNdKN53wQdopZJVEmHViwfFm7QeRCo"
+   ],
+   "caption": "Early shot from one wallet, a $418 buy.",
+   "spoken": "Early shot from one wallet, a four hundred and eighteen dollars buy."
+  },
+  {
+   "eventId": "big_sell-1",
+   "ts": 1796906817,
+   "sigs": [
+    "UvsViVuwgdnMT8aBb6CWevzUUXzNRtyeUPe58TbHtnB8YTmDo7TYD6nuVyNdKN53wQdopZJVEmHViwfFm7QeRCo"
+   ],
+   "caption": "Straight back the other way, a $414 sell.",
+   "spoken": "Straight back the other way, a four hundred and fourteen dollars sell."
+  },
+  {
+   "eventId": "new_low-1",
+   "ts": 1796906869,
+   "sigs": [
+    "2t66ZxHQWefNussdwsa9z4LhQMf5wkpKtdof9Ub82o7Ba4gUCf8dH5TwG7Q3pE1rDVz9MWJxq48Gct4vPLyvjNGJ"
+   ],
+   "caption": "Pressure mounting... the price slides 29.4% below the opening mark.",
+   "spoken": "Pressure mounting... the price slides twenty-nine point four percent below the opening mark."
+  },
+  {
+   "eventId": "new_high-1",
+   "ts": 1796906881,
+   "sigs": [
+    "u2oqa5EPV9BbvwMDmpXKJ9Bashzaakvz9U9YxVx22pogAdLqGco9kXZfwCfSVoSwNEDYjzCjPf3xQJadbFuxowx"
+   ],
+   "caption": "THEN THE COUNTER-ATTACK! 39.1% above the open at 12:48!",
+   "spoken": "THEN THE COUNTER-ATTACK! thirty-nine point one percent above the open at twelve forty-eight!"
+  },
+  {
+   "eventId": "comeback-1",
+   "ts": 1796906881,
+   "sigs": [
+    "2t66ZxHQWefNussdwsa9z4LhQMf5wkpKtdof9Ub82o7Ba4gUCf8dH5TwG7Q3pE1rDVz9MWJxq48Gct4vPLyvjNGJ",
+    "u2oqa5EPV9BbvwMDmpXKJ9Bashzaakvz9U9YxVx22pogAdLqGco9kXZfwCfSVoSwNEDYjzCjPf3xQJadbFuxowx"
+   ],
+   "caption": "A 96.9% climb off the low in just 12 seconds.",
+   "spoken": "A ninety-six point nine percent climb off the low in just twelve seconds."
+  },
+  {
+   "eventId": "full_time-1",
+   "ts": 1796906881,
+   "sigs": [
+    "u2oqa5EPV9BbvwMDmpXKJ9Bashzaakvz9U9YxVx22pogAdLqGco9kXZfwCfSVoSwNEDYjzCjPf3xQJadbFuxowx"
+   ],
+   "caption": "Full time. 299 trades, finishing 39.1% up on the open.",
+   "spoken": "Full time. two hundred and ninety-nine trades, finishing thirty-nine point one percent up on the open."
+  }
+ ],
+ "dropped": [],
+ "attempts": 1
+}

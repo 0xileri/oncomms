@@ -9,7 +9,9 @@
     "detect": "tsx src/cli/detect.ts",
     "hash": "tsx src/cli/hash.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "script": "tsx src/cli/script.ts",
+    "voice": "tsx src/cli/voice.ts"
   },
   "engines": {
     "node": ">=20"
@@ -19,5 +21,9 @@
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
+    "zod": "^4.6.7"
   }
 }
