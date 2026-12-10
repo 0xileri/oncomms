@@ -973,7 +973,7 @@
    ],
    "caption": "Kick-off on CAT, and one wallet opens the scoring with a $868 buy.",
    "start": 0,
-   "end": 8.13039,
+   "end": 8.82435,
    "priceUsd": 0.000128852
   },
   {
@@ -984,8 +984,8 @@
     "43APCPsy1QX1Rvxt8Tiww7hdVrk1CyW6hfkusm996MfsvRmCn7aPtNDVNQ6SWhPq9bgm7vVf2LkbAj3KnCYay3Kv"
    ],
    "caption": "CAT climbs to the peak of the window, 21.3% above the open.",
-   "start": 8.43039,
-   "end": 13.8627,
+   "start": 9.12435,
+   "end": 15.4402,
    "priceUsd": 0.000163281
   },
   {
@@ -996,8 +996,8 @@
     "2teJ3fGj58cCWLGKukFJXbxTCMZe82kYegDrzSNi3sehTBWJW5HkBhM68c6yrcV9vjFEP67WvRRj2xD8eFg3ovNT"
    ],
    "caption": "Then possession flips. A single $2,326 sell, the biggest shot yet.",
-   "start": 14.1627,
-   "end": 21.5905,
+   "start": 15.7402,
+   "end": 24.6816,
    "priceUsd": 0.0000828568
   },
   {
@@ -1008,8 +1008,8 @@
     "4qiR3bhmmqkfc59irBj173YKxatdV6LTq1FGiXguNDnDKZHBzcRQcs6VGz5W9zn7fo3ykiF1a4odogCwtRrXQUj"
    ],
    "caption": "A $613 buy answers back, a quick counter-attack.",
-   "start": 21.8905,
-   "end": 29.1618,
+   "start": 24.9816,
+   "end": 33.1166,
    "priceUsd": 0.0000607072
   },
   {
@@ -1020,8 +1020,8 @@
     "MTctk5KrszxS635qXwjDhWGnBeCizTS3fQaxG7txdqoMZ6eSnLZ4AhwfyAV8PtidGLge7xZ6ZTMV8zeZ1ZEGPff"
    ],
    "caption": "Another $1,459 sell. The crowd goes quiet. Something is coming...",
-   "start": 29.4618,
-   "end": 38.31,
+   "start": 33.4166,
+   "end": 42.8666,
    "priceUsd": 0.0000388936
   },
   {
@@ -1032,8 +1032,8 @@
     "3xPziqHWR4v7PLtnJv6oxKGNnG2NofpX1hNxna2LeUDuuEr9U3p4wYqHinxwsgGZZLevWeeGR9Gudd8mLVTtYBpj"
    ],
    "caption": "23:53, AND IT CAVES IN! CAT DOWN 89% FROM THE OPEN!",
-   "start": 38.61,
-   "end": 46.1097,
+   "start": 43.1666,
+   "end": 49.6057,
    "priceUsd": 0.0000148524
   },
   {
@@ -1044,13 +1044,13 @@
     "5hNSTGUFFhmpHWacMm4uPeYu32A7YtekbHofxBUC7XkSyo4Lt1enVh5Ka9RSKQJZie8GstSVMhpgme47hudPYgbg"
    ],
    "caption": "Full time. Down 88.3%, over 5,400 trades played.",
-   "start": 46.4097,
-   "end": 53.3757,
+   "start": 49.9057,
+   "end": 56.5148,
    "priceUsd": 0.0000156922
   }
  ],
  "audio": "/api/clips/collapse-cat/audio",
- "durationSeconds": 54.9757,
+ "durationSeconds": 58.1148,
  "hashes": {
   "record": "d15223be497d6ace7633b0e54b7ab84dbf398a8eb0c429312ea6f003fc8b7c93",
   "events": "c039e5af11e2f772695b6de1d7885cedfc2e47bdb290524d89243a88fda70bc6"

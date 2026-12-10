@@ -71,6 +71,32 @@ export function trimSilence(pcm: Pcm, threshold = 350, padSeconds = 0.04): Pcm {
 }
 
 /**
+ * Bring a line to a standard loudness. Each line is voiced separately, and
+ * some takes come back much quieter than others.
+ */
+export function level(pcm: Pcm, targetRms = 3200, maxPeak = 30000): Pcm {
+  const s = pcm.samples;
+  let sumSquares = 0;
+  let voiced = 0;
+  let peak = 0;
+  for (let i = 0; i < s.length; i++) {
+    const v = Math.abs(s[i]!);
+    if (v > peak) peak = v;
+    // Measure the voice, not the pauses inside the line.
+    if (v >= 200) {
+      sumSquares += v * v;
+      voiced++;
+    }
+  }
+  if (voiced === 0 || peak === 0) return pcm;
+  const rms = Math.sqrt(sumSquares / voiced);
+  const gain = Math.min(targetRms / rms, maxPeak / peak, 8);
+  const out = new Int16Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = Math.round(s[i]! * gain);
+  return { sampleRate: pcm.sampleRate, samples: out };
+}
+
+/**
  * Join spoken lines into one take with a gap between them, and report where
  * each line starts and ends.
  */
@@ -84,7 +110,7 @@ export function joinLines(parts: { eventId: string; pcm: Pcm }[], gapSeconds = 0
   const timings: TimedLine[] = [];
   let at = 0;
   for (const p of parts) {
-    out.set(p.pcm.samples, at);
+    out.set(level(p.pcm).samples, at);
     timings.push({ eventId: p.eventId, start: at / rate, end: (at + p.pcm.samples.length) / rate });
     at += p.pcm.samples.length + gap;
   }

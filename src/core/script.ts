@@ -47,7 +47,7 @@ Voice
 - At most 2 numbers in a line. Pick the ones that carry the story and leave the rest out.
 - Mention a clock time in at most one line of the whole piece: the biggest moment. Use HH:MM there unless the exact second is the point.
 - Football language for the action: kick-off, the crowd, the turnstiles, possession, a shot, a counter-attack, the pitch, the final whistle. Use it where it fits the event; do not force it into every line.
-- Shape the whole piece. Open by setting the scene. Before the biggest moment, write a line that builds tension. At the biggest moment, shout: capitals and exclamation marks are welcome there, and only there. Close dry and short on the "full time" event.
+- Shape the whole piece. Open by setting the scene. Build tension in the line before the biggest moment, while still stating that event's fact. At the biggest moment, shout: capitals and exclamation marks are welcome there, and only there. Close dry and short on the "full time" event.
 - An original voice. Do not imitate or name any real commentator, club, player or broadcaster.
 
 Truth
@@ -55,7 +55,7 @@ Truth
 - Write every number in digits, exactly as given: 2,816 and $13,940 and 39.1% and 17:28:14. Never spell a number out in words, and avoid "half", "double", "twice", "dozen" and the like. Code turns your digits into spoken words afterwards.
 - You may round a number only by putting one of these words directly before it: nearly, almost, just under, over, more than, about, around. The rounded number must be within 5% of the fact, and on the correct side: "nearly 2,900" for 2,816, "over 2,800" for 2,816.
 - The only clock time you may mention in a line is that event's own time, as HH:MM:SS or HH:MM. Times are UTC.
-- You do not have to use every fact. A line with no number at all is fine.
+- You do not have to use every fact, but every line must state at least one of its event's numbers. Only an event with no facts may have a line without a number. Never write a line that is only atmosphere.
 - Say what happened, never who did it or why. You do not know who owns a wallet or what anyone intended. Do not use words such as developer, team, insider, bot, scam, rug, fraud, stole, fake, trap, planned, or deliberately. "One wallet" and "a single transaction" are the right register.
 - No advice and no predictions. You are describing a match that has been played.
 

@@ -77,19 +77,25 @@ function markerBefore(line: string, t: NumberToken): 'below' | 'above' | 'either
  * - A rounded number needs a marker word, must be within 5% of a fact, and
  *   must round in the direction the word says.
  * - A time must be the event's own time.
+ * - A line about an event that has numbers must state at least one of them.
  * - No spelled-out numbers, no stray digits, no identity, intent or advice.
  */
 export function checkLine(line: string, facts: EventFacts): LineCheck {
   const problems: string[] = [];
   const allowed = allowedNumbers(facts);
+  let stated = 0;
 
   for (const t of findNumbers(line)) {
     if (t.kind === 'time') {
       if (!matchesTime(t, facts)) problems.push(`time ${t.text} is not this event's time (${facts.time})`);
+      else stated++;
       continue;
     }
     const sameKind = allowed.filter((a) => a.kind === t.kind);
-    if (sameKind.some((a) => a.value === t.value)) continue;
+    if (sameKind.some((a) => a.value === t.value)) {
+      stated++;
+      continue;
+    }
     const direction = markerBefore(line, t);
     if (direction) {
       const fits = sameKind.some((a) => {
@@ -100,12 +106,18 @@ export function checkLine(line: string, facts: EventFacts): LineCheck {
         if (direction === 'above') return a.value > t.value;
         return true;
       });
-      if (fits) continue;
+      if (fits) {
+        stated++;
+        continue;
+      }
       problems.push(`rounded number ${t.text} is not within 5% of a fact in the stated direction`);
       continue;
     }
     problems.push(`number ${t.text} is not a fact of this event`);
   }
+
+  // A line has to say something checkable about its event.
+  if (allowed.length > 0 && stated === 0) problems.push("the line states none of this event's numbers or its time; include at least one");
 
   for (const s of strayDigits(line)) problems.push(`unreadable number form "${s}"`);
   const word = NUMBER_WORDS.exec(line);

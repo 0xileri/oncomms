@@ -180,3 +180,17 @@ describe('amounts before a noun', () => {
     expect(toSpoken('He sells $2,326.')).toBe('He sells two thousand three hundred and twenty-six dollars.');
   });
 });
+
+describe('lines must say something checkable', () => {
+  const facts: EventFacts = { id: 'e1', type: 'big_sell', time: '14:24:58', what: 'A big sell.', facts: { 'trade size': '$1,346' } };
+  it('rejects a line that is only atmosphere', () => {
+    expect(checkLine('The away end is louder now, and the pressure keeps building...', facts).ok).toBe(false);
+  });
+  it('accepts the same mood with the fact in it', () => {
+    expect(checkLine('The away end is louder now: a $1,346 sell.', facts).ok).toBe(true);
+  });
+  it('lets an event with no facts have a line without numbers', () => {
+    expect(checkLine('And we are under way.', { ...facts, type: 'kickoff', facts: {} }).ok).toBe(true);
+  });
+});
+
