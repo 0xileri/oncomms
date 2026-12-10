@@ -1,0 +1,23 @@
+{
+  "name": "oncomms",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "On Comms: football-style commentary clips for Solana tokens, where every line is a real onchain event.",
+  "scripts": {
+    "record": "tsx src/cli/record.ts",
+    "detect": "tsx src/cli/detect.ts",
+    "hash": "tsx src/cli/hash.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
