@@ -1,0 +1,104 @@
+'use client';
+
+import { Player, type PlayerRef } from '@remotion/player';
+import { useEffect, useRef, useState } from 'react';
+import type { ClipData } from '../../../core/clip-types';
+import { Clip, FPS } from '../../../video/Clip';
+
+function utc(ts: number): string {
+  return new Date(ts * 1000).toISOString().slice(11, 19);
+}
+
+function short(sig: string): string {
+  return sig.slice(0, 6) + '…' + sig.slice(-4);
+}
+
+export function ClipView({ clip, startAt = 0 }: { clip: ClipData; startAt?: number }) {
+  const player = useRef<PlayerRef>(null);
+  const [time, setTime] = useState(startAt);
+
+  useEffect(() => {
+    const p = player.current;
+    if (!p) return;
+    const onFrame = (e: { detail: { frame: number } }) => setTime(e.detail.frame / FPS);
+    p.addEventListener('frameupdate', onFrame);
+    return () => p.removeEventListener('frameupdate', onFrame);
+  }, []);
+
+  let active = -1;
+  clip.lines.forEach((l, i) => {
+    if (time >= l.start - 0.05) active = i;
+  });
+
+  const seek = (seconds: number) => {
+    const p = player.current;
+    if (!p) return;
+    p.seekTo(Math.round(seconds * FPS));
+    p.play();
+  };
+
+  return (
+    <div className="clip">
+      <div className="player">
+        <Player
+          ref={player}
+          component={Clip}
+          inputProps={{ clip }}
+          durationInFrames={Math.ceil(clip.durationSeconds * FPS)}
+          fps={FPS}
+          initialFrame={Math.min(Math.ceil(clip.durationSeconds * FPS) - 1, Math.max(0, Math.round(startAt * FPS)))}
+          compositionWidth={1080}
+          compositionHeight={1920}
+          style={{ width: '100%', aspectRatio: '9 / 16' }}
+          controls
+          clickToPlay
+          acknowledgeRemotionLicense
+        />
+      </div>
+      <div>
+        <h1>{clip.token.symbol}</h1>
+        <p className="sub">
+          {clip.pool.name} on {clip.pool.dex} · {new Date(clip.window.from * 1000).toISOString().slice(0, 10)} {utc(clip.window.from)} to{' '}
+          {utc(clip.window.to)} UTC
+        </p>
+        <p className="sub">
+          Pool{' '}
+          <a href={`https://solscan.io/account/${clip.pool.address}`} target="_blank" rel="noreferrer">
+            {clip.pool.address}
+          </a>
+        </p>
+
+        <h2>The commentary, line by line</h2>
+        <ol className="lines">
+          {clip.lines.map((l, i) => (
+            <li key={l.eventId} className={`line${i === active ? ' on' : ''}`} onClick={() => seek(l.start)}>
+              <div className="line-head">
+                <span>{l.type.replace(/_/g, ' ').toUpperCase()}</span>
+                <span>{utc(l.ts)} UTC</span>
+              </div>
+              <p className="line-text">{l.caption}</p>
+              <div className="txs">
+                {l.sigs.length === 0 ? <span className="sub">Counted across every trade in the window</span> : null}
+                {l.sigs.map((s) => (
+                  <a key={s} href={`https://solscan.io/tx/${s}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+                    tx {short(s)}
+                  </a>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <h2>Match report</h2>
+        <dl className="report">
+          <dt>Trade record hash (SHA-256)</dt>
+          <dd>{clip.hashes.record}</dd>
+          <dt>Event list hash (SHA-256)</dt>
+          <dd>{clip.hashes.events}</dd>
+          <dt>Onchain</dt>
+          <dd>Not written to Solana yet</dd>
+        </dl>
+      </div>
+    </div>
+  );
+}

@@ -8,3 +8,5 @@ out/
 *.log
 .DS_Store
 audio/*.wav
+next-env.d.ts
+.next/

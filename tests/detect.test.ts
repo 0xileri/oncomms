@@ -142,6 +142,19 @@ describe('events', () => {
     expect(find(r, 'crowd')[0]!.data.flaggedTrades).toBe(1);
   });
 
+  it('never calls the two legs of a round-trip transaction a big buy and a big sell', () => {
+    const lead = background(300, T0 - 1000);
+    const win = [
+      ...background(60),
+      trade({ ts: T0 + 200, usd: 5000, side: 'buy', wallet: 'ARB', sig: 'roundtrip' }),
+      trade({ ts: T0 + 200, usd: 4990, side: 'sell', wallet: 'ARB', sig: 'roundtrip' }),
+      trade({ ts: T0 + 201, usd: 20 }),
+    ];
+    const r = record([...lead, ...win], { window: { from: T0, to: T0 + 201 } });
+    expect(find(r, 'big_buy').length).toBe(0);
+    expect(find(r, 'big_sell').length).toBe(0);
+  });
+
   it('falls back to the largest trades when the record is too thin for a percentile', () => {
     const r = record([...background(40), trade({ ts: T0 + 100, usd: 900 })]);
     const big = find(r, 'big_buy');

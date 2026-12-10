@@ -2,29 +2,30 @@
  "model": "anthropic/claude-opus-5.5",
  "lines": [
   {
+   "eventId": "kickoff-1",
+   "ts": 1796906817,
+   "sigs": [
+    "2ovZszbUxJEVYVaC6gVtrpFtfAjp86WwiuUcdfucxUSKtN47EDYi3eaoujJZdfbnqNNtirXwT6XBSg8qf3ymfyJV"
+   ],
+   "caption": "Kick-off on WOJAK. The pitch is set.",
+   "spoken": "Kick-off on WOJAK. The pitch is set."
+  },
+  {
    "eventId": "crowd-1",
    "ts": 1796906817,
    "sigs": [],
-   "caption": "Kick-off on WOJAK: 129 wallets buying, 93 selling through the turnstiles.",
-   "spoken": "Kick-off on WOJAK: one hundred and twenty-nine wallets buying, ninety-three selling through the turnstiles."
+   "caption": "129 wallets through the turnstiles buying, 93 selling.",
+   "spoken": "one hundred and twenty-nine wallets through the turnstiles buying, ninety-three selling."
   },
   {
-   "eventId": "big_buy-1",
-   "ts": 1796906817,
+   "eventId": "sell_run-1",
+   "ts": 1796906868,
    "sigs": [
-    "UvsViVuwgdnMT8aBb6CWevzUUXzNRtyeUPe58TbHtnB8YTmDo7TYD6nuVyNdKN53wQdopZJVEmHViwfFm7QeRCo"
+    "4B3VV8xBCoyHwZWWbRyVA98FWiwMPuViNjaqXajfnxiRpxpVtx5r5Gvki2RWjeHLd4bVSdnguaJ1wU9bpiK3JSth",
+    "3LW5GSVTSaQFk8NGqUtouMLWxWjz9QhmvT5pFqyNJsBFtXMzqGuvWmJJLdipwJVk2AUTpjnTYCKfeJJnu4keWBPh"
    ],
-   "caption": "Early shot from one wallet, a $418 buy.",
-   "spoken": "Early shot from one wallet, a four hundred and eighteen dollars buy."
-  },
-  {
-   "eventId": "big_sell-1",
-   "ts": 1796906817,
-   "sigs": [
-    "UvsViVuwgdnMT8aBb6CWevzUUXzNRtyeUPe58TbHtnB8YTmDo7TYD6nuVyNdKN53wQdopZJVEmHViwfFm7QeRCo"
-   ],
-   "caption": "Straight back the other way, a $414 sell.",
-   "spoken": "Straight back the other way, a four hundred and fourteen dollars sell."
+   "caption": "9 sells in a row, from 9 different wallets.",
+   "spoken": "nine sells in a row, from nine different wallets."
   },
   {
    "eventId": "new_low-1",
@@ -32,8 +33,8 @@
    "sigs": [
     "2t66ZxHQWefNussdwsa9z4LhQMf5wkpKtdof9Ub82o7Ba4gUCf8dH5TwG7Q3pE1rDVz9MWJxq48Gct4vPLyvjNGJ"
    ],
-   "caption": "Pressure mounting... the price slides 29.4% below the opening mark.",
-   "spoken": "Pressure mounting... the price slides twenty-nine point four percent below the opening mark."
+   "caption": "Down 29.4% from the open. Backs against the wall...",
+   "spoken": "Down twenty-nine point four percent from the open. Backs against the wall..."
   },
   {
    "eventId": "new_high-1",
@@ -41,8 +42,8 @@
    "sigs": [
     "u2oqa5EPV9BbvwMDmpXKJ9Bashzaakvz9U9YxVx22pogAdLqGco9kXZfwCfSVoSwNEDYjzCjPf3xQJadbFuxowx"
    ],
-   "caption": "THEN THE COUNTER-ATTACK! 39.1% above the open at 12:48!",
-   "spoken": "THEN THE COUNTER-ATTACK! thirty-nine point one percent above the open at twelve forty-eight!"
+   "caption": "12:48, UP 39.1% FROM THE OPEN! WHAT A STRIKE!",
+   "spoken": "twelve forty-eight, UP thirty-nine point one percent FROM THE OPEN! WHAT A STRIKE!"
   },
   {
    "eventId": "comeback-1",
@@ -51,8 +52,8 @@
     "2t66ZxHQWefNussdwsa9z4LhQMf5wkpKtdof9Ub82o7Ba4gUCf8dH5TwG7Q3pE1rDVz9MWJxq48Gct4vPLyvjNGJ",
     "u2oqa5EPV9BbvwMDmpXKJ9Bashzaakvz9U9YxVx22pogAdLqGco9kXZfwCfSVoSwNEDYjzCjPf3xQJadbFuxowx"
    ],
-   "caption": "A 96.9% climb off the low in just 12 seconds.",
-   "spoken": "A ninety-six point nine percent climb off the low in just twelve seconds."
+   "caption": "96.9% off the low in just 12 seconds.",
+   "spoken": "ninety-six point nine percent off the low in just twelve seconds."
   },
   {
    "eventId": "full_time-1",
@@ -60,8 +61,8 @@
    "sigs": [
     "u2oqa5EPV9BbvwMDmpXKJ9Bashzaakvz9U9YxVx22pogAdLqGco9kXZfwCfSVoSwNEDYjzCjPf3xQJadbFuxowx"
    ],
-   "caption": "Full time. 299 trades, finishing 39.1% up on the open.",
-   "spoken": "Full time. two hundred and ninety-nine trades, finishing thirty-nine point one percent up on the open."
+   "caption": "Full time. 299 trades, nearly $29,000 traded.",
+   "spoken": "Full time. two hundred and ninety-nine trades, nearly twenty-nine thousand dollars traded."
   }
  ],
  "dropped": [],

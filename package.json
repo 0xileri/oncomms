@@ -11,19 +11,30 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "script": "tsx src/cli/script.ts",
-    "voice": "tsx src/cli/voice.ts"
+    "voice": "tsx src/cli/voice.ts",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "clip": "tsx src/cli/clip.ts"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
+    "@remotion/player": "^4.0.549",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549",
     "zod": "^4.6.7"
   }
 }

@@ -165,8 +165,17 @@ export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList
     const threshold = byPercentile ? Math.max(percentile(baseline, 99), BIG_TIMES_MEDIAN * median(baseline)) : 0;
     const maxUsd = clean.reduce((m, t) => Math.max(m, t.usd), 0);
     const bySize = (a: Trade, b: Trade): number => b.usd - a.usd || a.ts - b.ts || (a.id < b.id ? -1 : 1);
+    // A transaction that both buys and sells is a round trip, not a big buy
+    // followed by a big sell. It is never called as either.
+    const sidesBySig = new Map<string, Set<string>>();
+    for (const t of win) {
+      const set = sidesBySig.get(t.sig);
+      if (set) set.add(t.side);
+      else sidesBySig.set(t.sig, new Set([t.side]));
+    }
+    const oneWay = clean.filter((t) => sidesBySig.get(t.sig)!.size === 1);
     for (const side of ['buy', 'sell'] as const) {
-      const pool = clean.filter((t) => t.side === side && (!byPercentile || t.usd > threshold)).sort(bySize);
+      const pool = oneWay.filter((t) => t.side === side && (!byPercentile || t.usd > threshold)).sort(bySize);
       for (const t of pool.slice(0, BIG_TRADES_PER_SIDE)) {
         drafts.push({
           type: side === 'buy' ? 'big_buy' : 'big_sell',
