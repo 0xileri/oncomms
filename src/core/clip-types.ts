@@ -56,6 +56,8 @@ export interface ClipData {
   durationSeconds: number;
   hashes: { record: string; events: string };
   source: string;
+  /** True when the audio has the crowd mixed under the voice. */
+  crowd?: boolean;
   /** Set once the match report is onchain. */
   report?: ReportRef;
 }

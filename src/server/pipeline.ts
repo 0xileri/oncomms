@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { buildClip } from '../core/clip';
+import { loadCrowdSounds, mixCrowd } from '../core/crowd';
 import { CoinGeckoClient } from '../core/coingecko';
 import { detect } from '../core/detect';
 import { buildRecord } from '../core/record';
@@ -142,7 +143,7 @@ async function drain(): Promise<void> {
 }
 
 function versionOf(clip: ClipData): string {
-  return `${clip.hashes.events}:${clip.durationSeconds}`;
+  return `${clip.hashes.events}:${clip.durationSeconds}${clip.crowd ? ':crowd' : ''}`;
 }
 
 async function renderBoth(status: ClipStatus, clip: ClipData): Promise<void> {
@@ -215,10 +216,19 @@ async function run(status: ClipStatus): Promise<void> {
     parts.push({ eventId: line.eventId, pcm: trimSilence(await speak(line.spoken)) });
   }
   const { pcm, timings } = joinLines(parts);
-  await saveFile(id, 'audio.wav', toWav(pcm));
 
-  // 5. Clip. From here the web player can show it.
+  // 5. Clip, with the crowd under the voice. From here the web player can show it.
   const clip = buildClip(id, record, script, timings, `/api/clips/${id}/audio`);
+  let audio = pcm;
+  if (process.env.ONCOMMS_CROWD !== 'off') {
+    try {
+      audio = mixCrowd(pcm, clip, list, await loadCrowdSounds());
+      clip.crowd = true;
+    } catch (err) {
+      console.error(`[clip ${id}] crowd mix failed, using the voice alone:`, err);
+    }
+  }
+  await saveFile(id, 'audio.wav', toWav(audio));
   await saveFile(id, 'clip.json', JSON.stringify(clip, null, 1) + '\n');
 
   // 6. Match report on Solana. The clip is already playable; a failure here does not lose it.

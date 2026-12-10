@@ -1062,5 +1062,6 @@
   "signature": "4U3KXJ9LH5TdgPNVxT6kEKvtawPRFRKZpHGioXkmoHngFLh7NZtLPfHgbUA3bxp3VMTJphqYs65qVe5ox45A1NSZ",
   "wallet": "E3PsBDn26EYavoxU72EdrF68tqM6kUsdrJ4cFmjzHmnZ",
   "slot": 479959997
- }
+ },
+ "crowd": true
 }
