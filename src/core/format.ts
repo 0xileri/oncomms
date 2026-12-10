@@ -40,6 +40,8 @@ export function describe(e: MatchEvent, symbol: string): string {
       return `Liquidity added: ${usd(d.usd)} by ${short(d.wallet)} [${d.source}]`;
     case 'liquidity_remove':
       return `Liquidity removed: ${usd(d.usd)} by ${short(d.wallet)} [${d.source}]`;
+    case 'lp_burn':
+      return `LP burned: ${d.lpTokens.toLocaleString('en-US')} LP tokens${d.sharePct !== undefined ? ` (${d.sharePct}% of all)` : ''} by ${short(d.wallet)}, nothing withdrawn [${d.source}]`;
     case 'comeback':
       return `Comeback: up ${d.pctFromLow}% from the low in ${d.seconds}s`;
     case 'quiet':

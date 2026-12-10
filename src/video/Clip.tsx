@@ -29,6 +29,7 @@ const LABEL: Record<string, string> = {
   pressure_flip: 'FLIP',
   liquidity_add: 'LIQUIDITY IN',
   liquidity_remove: 'LIQUIDITY OUT',
+  lp_burn: 'LP BURNED',
   comeback: 'COMEBACK',
   quiet: 'QUIET',
   full_time: 'FULL TIME',

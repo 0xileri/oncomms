@@ -14,6 +14,7 @@ const TYPE_ORDER: EventType[] = [
   'dominant_wallet',
   'liquidity_add',
   'liquidity_remove',
+  'lp_burn',
   'big_buy',
   'big_sell',
   'buy_run',
@@ -31,6 +32,8 @@ const BIG_TRADES_PER_SIDE = 3;
 const BIG_TIMES_MEDIAN = 5;
 const MIN_RUN = 8;
 const FLIP_BLOCK = 20;
+const MIN_LIQUIDITY_USD = 100;
+const MIN_LIQUIDITY_SHARE = 0.0025;
 
 type Draft = Omit<MatchEvent, 'id'>;
 
@@ -287,10 +290,12 @@ export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList
       }
     }
 
-    // Liquidity added and removed.
+    // Liquidity added and removed. A move has to matter to this match: at
+    // least $100, and at least 0.25% of the value traded in the window.
+    const liquidityFloor = Math.max(MIN_LIQUIDITY_USD, MIN_LIQUIDITY_SHARE * volumeUsd);
     for (const kind of ['add', 'remove'] as const) {
       const list = record.liquidity
-        .filter((e) => e.kind === kind && e.ts >= from && e.ts <= to)
+        .filter((e) => e.kind === kind && e.ts >= from && e.ts <= to && e.usd >= liquidityFloor)
         .sort((a, b) => b.usd - a.usd || a.ts - b.ts || (a.sig < b.sig ? -1 : 1))
         .slice(0, 3);
       for (const e of list) {
@@ -300,9 +305,24 @@ export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList
           ts: e.ts,
           sigs: [e.sig],
           data: { usd: dp(e.usd), wallet: e.wallet, source: e.source },
-          score: dp(kind === 'remove' ? 60 + 40 * weight : 35 + 25 * weight, 1),
+          score: dp(kind === 'remove' ? 45 + 55 * weight : 35 + 25 * weight, 1),
         });
       }
+    }
+
+    // LP tokens burned with nothing withdrawn.
+    const burns = record.liquidity
+      .filter((e) => e.kind === 'burn' && e.ts >= from && e.ts <= to && (e.lpAmount ?? 0) > 0)
+      .sort((a, b) => (b.lpSharePct ?? 0) - (a.lpSharePct ?? 0) || (b.lpAmount ?? 0) - (a.lpAmount ?? 0) || a.ts - b.ts || (a.sig < b.sig ? -1 : 1))
+      .slice(0, 2);
+    for (const e of burns) {
+      drafts.push({
+        type: 'lp_burn',
+        ts: e.ts,
+        sigs: [e.sig],
+        data: { lpTokens: e.lpAmount ?? 0, ...(e.lpSharePct !== undefined ? { sharePct: e.lpSharePct } : {}), wallet: e.wallet, source: e.source },
+        score: dp(45 + 0.45 * (e.lpSharePct ?? 0), 1),
+      });
     }
 
     // Comeback: a real dip, then a recovery from the low.

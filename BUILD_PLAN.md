@@ -22,7 +22,8 @@ The insight is in what the commentary picks out: one wallet making most of the t
 2. Click any caption. It opens the transaction on Solscan that the line was written from.
 3. Pick a token and a window (or one of the suggested ones) and press **Call the match**. The web preview plays as soon as the audio is ready, and the MP4 follows.
 4. Read the **Match report** on the clip page. It shows the hash of the clip's trade record, the hash of its event list, the Solana transaction that recorded them, and the command that checks all of it.
-5. **Download** the MP4 (9:16 or 16:9), or share the link to the clip page.
+5. **Download** the MP4 (9:16 or 16:9), or press **Share on X**: the post is filled in with the token, the clip's biggest line and the link, and the link shows the same in its preview.
+6. **Sign this clip** with your own wallet, and the clip page shows who called it.
 
 ## 2. Core design
 
@@ -40,7 +41,8 @@ One pass over a pool's trades and liquidity for the chosen window produces an or
 | Buy run or sell run, pressure flips | CoinGecko pool trades | Spell of possession, counter-attack |
 | One wallet doing most of the trades | CoinGecko pool trades, grouped by sender | "Playing one-twos with itself" |
 | Buyers vs sellers count | CoinGecko pool trades, unique senders | Crowd, turnstiles, exits |
-| Liquidity added / removed | CoinGecko `liquidity_events` for PumpSwap and Meteora DAMM v2 pools (events from May 2026) | Pitch extended / pitch pulled |
+| Liquidity added / removed | CoinGecko `liquidity_events` for PumpSwap and Meteora DAMM v2 pools (events from May 2026); for other pools that issue an LP token, the LP token's transactions read from Solana RPC | Pitch extended / pitch pulled |
+| LP tokens burned with nothing withdrawn | Solana RPC, the LP token's transactions | The gates are locked |
 | Recovery from the window low | CoinGecko OHLCV | Equaliser |
 | No trades for a while | CoinGecko pool trades | "Nothing happening in midfield" |
 
@@ -52,6 +54,8 @@ One pass over a pool's trades and liquidity for the chosen window produces an or
 - **"Big" has a fixed baseline.** The threshold is measured over the stored trade record, which includes a lead-in period before the window. If the record has fewer than 200 trades, the largest trades are used instead of a percentile.
 - **Ranking.** A clip holds up to 7 lines. Events are scored and the top ones kept, in time order, always including the single biggest moment.
 - **Honest scope.** A window can be any period the CoinGecko trade history covers for that pool. If it holds more trades than the fetch limit (about 6,000), the window is shortened, never sampled, so every count in the clip is a full count, and the clip shows the window it really covers.
+- **Liquidity from Solana itself.** The pool account is read to find its LP token and its two vaults. Each LP token transaction in the window is classified by what it did: LP minted and both vaults up is an add, LP burned and both vaults down is a removal, LP burned with the vaults untouched is a burn. Each event is labelled with where it was read from. Pools with no LP token (concentrated-liquidity pools) are reported as not covered.
+- **Small liquidity moves are not events.** A move has to be at least $100 and at least 0.25% of the value traded in the window.
 - **Times are UTC** and shown as UTC on the clip.
 - **Deterministic.** The same trade record always gives the same event list.
 
@@ -72,6 +76,7 @@ One pass over a pool's trades and liquidity for the chosen window produces an or
 
 - **Voice:** every line is voiced in the same commentator voice, a football-commentary voice from the speech provider's public library. Each line is brought to the same loudness, and its start and end times set the clip's timing.
 - **Picture:** a candlestick chart that draws in sync with the audio, a marker for each event, the current line as a caption, a match clock, a score bar (buyers vs sellers), and "Data by CoinGecko API" on every frame.
+- **Crowd:** a stadium crowd sits under the voice and follows the trading. Its level tracks the buyers' share of the value traded in the bars the chart has just drawn, it roars on the biggest buy, groans on the biggest sell or a liquidity removal, and falls away in a quiet spell. The mix is computed from the clip's own data, so the same clip always gives the same audio.
 - **Timing:** each line's audio length sets how long its part of the chart stays on screen, so the shout lands on the candle it describes.
 
 ## 3. Architecture
@@ -91,7 +96,8 @@ Stored per clip: trade record, event list, script, audio, clip data, MP4s, statu
 - **The trade record is stored.** A clip is always rebuilt and checked from the exact data it was made from, even if the upstream data is later revised.
 - **The clip plays before the video is rendered.** The web player shows it as soon as the audio is ready; the MP4s follow.
 - **Keys stay on the server.** New clips are limited per visitor and per day.
-- **Sample clips need no keys.** Three recorded windows ship with the repo, with their trade records, event lists, scripts and audio.
+- **Sample clips need no keys.** The recorded windows ship with the repo, with their trade records, event lists, scripts, voice and mixed audio. `npm run demo` rebuilds each one from those files, checks the result is byte-identical to what ships, and opens it on a local copy of the site.
+- **Speed is measured, not claimed.** The server records how long each step of each clip took, and `npm run timing` prints the last runs from the live site.
 
 ## 4. Solana integration
 
@@ -99,10 +105,8 @@ Stored per clip: trade record, event list, script, audio, clip data, MP4s, statu
 2. **Match report onchain.** The trade record and the event list are each hashed (SHA-256 of canonical JSON) and written to Solana in a memo transaction signed by the On Comms wallet. The memo also carries the pool address and the window. Reports are on mainnet.
 3. **`verify` script** takes a sample or the URL of any clip on the site. It recomputes the record hash, re-derives the event list from the record, reads the memo back from Solana and compares both hashes and the signer, then fetches a sample of the trades from Solana mainnet RPC. For each trade it checks that the transaction succeeded, has the recorded block time, includes the pool, was signed by the recorded wallet, and moved the recorded amount of the token out of the pool (a buy) or into it (a sell). The pool's balance is checked, not the sender's, because a sender can pass the tokens on within the same transaction, as an arbitrage does.
 
-Designed, not built:
-
-- **Sign your clip.** The person who made a clip signs a second memo with their own wallet, and the clip page shows "called by".
-- **Onchain data beyond the API.** Liquidity moves on DEXs the CoinGecko endpoint does not cover, and LP burns, read from Solana RPC.
+4. **Sign your clip.** The person who made a clip can sign a second memo with their own wallet, carrying the same hashes. The site reads the transaction back from Solana before it shows "called by" on the clip page, and `verify` checks it too.
+5. **Onchain data beyond the API.** Liquidity moves on pools the CoinGecko endpoint does not cover, and LP burns, are read from Solana RPC (section 2a). `verify` reads each of those transactions again and checks the kind and the amount.
 
 ## 5. Proof — `JUDGES.md`
 
@@ -114,6 +118,9 @@ Designed, not built:
 | Detection is deterministic | `npm test -- detect` | Same trade record gives a byte-identical event list |
 | No number is invented | `npm test -- numbers` | Every published sample line passes the number check |
 | No line names a person or a motive | `npm test -- claims` | Identity, intent and advice wording is rejected; no sample line has any |
+| The samples rebuild with no keys | `npm run demo -- --no-site` | Each sample rebuilds to the clip data and audio the repo ships, byte for byte |
+| Liquidity is read from Solana | `npm run liquidity -- --record records/pull-two.json` | The same removal CoinGecko reports for that window, found from the LP token's own transactions |
+| The speed figures are measured | `npm run timing` | The last clips made on the live site, with the seconds each took |
 
 Measured on the live site: a clip was playable 25 seconds after the request, and both MP4s were ready 119 seconds after that (one run, 519 trades).
 
@@ -125,4 +132,5 @@ Measured on the live site: a clip was playable 25 seconds after the request, and
 | **2. Voice** | Script prompt, number check, spoken-number converter, speech in one voice | Done |
 | **3. Clip** | Chart and captions synced to audio, MP4 render, clip page with clickable lines, "Call the match" | Done |
 | **4. Proof** | Match report memo tx, `verify` and `hash` scripts, `JUDGES.md`, deploy | Done |
+| **4b. The rest of the design** | Sign your clip, crowd under the voice, liquidity moves and LP burns from Solana RPC, share button and link preview, `demo` and `timing` commands | Done |
 | **5. Submission** | README with setup, `.env.example`, "How CoinGecko API is used", "How Solana is used" and screenshots; demo video of at most 3 minutes | In progress |

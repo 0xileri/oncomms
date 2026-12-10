@@ -47,6 +47,8 @@ const audio = withCrowd ? mixCrowd(voice, clip, list, await loadCrowdSounds()) :
 if (withCrowd) clip.crowd = true;
 
 await writeFile(`samples/${name}/audio.wav`, toWav(audio));
+// The voice on its own, so `npm run demo` can mix the clip again with no keys.
+await writeFile(`samples/${name}/voice.wav`, toWav(voice));
 await writeFile(`samples/${name}/clip.json`, JSON.stringify(clip, null, 1) + '\n');
 console.log(`Saved samples/${name}/clip.json: ${clip.lines.length} lines, ${clip.bars.length} bars of ${clip.barSeconds}s, ${clip.durationSeconds}s long`);
 for (const cue of withCrowd ? crowdCues(clip, list) : []) console.log(`  crowd ${cue.sound} at ${cue.at.toFixed(1)}s (${cue.why})`);

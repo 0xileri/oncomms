@@ -1,5 +1,6 @@
 import { sig } from './canonical';
 import { CoinGeckoClient } from './coingecko';
+import { readLiquidity } from './liquidity';
 import type { Candle, LiquidityEvent, Trade, TradeRecord } from './types';
 
 const NETWORK = 'solana';
@@ -18,6 +19,10 @@ export interface RecordOptions {
   /** Window start, epoch seconds. Defaults to `to - minutes * 60`. */
   from?: number;
   minutes?: number;
+  /** How long the RPC read may take, in milliseconds. */
+  rpcTimeoutMs?: number;
+  /** Solana mainnet RPC. When given, liquidity moves the API does not cover, and LP burns, are read from it. */
+  rpc?: string;
   /** Extra history before the window, used only for baselines. */
   leadInSeconds?: number;
   /** Most trades to fetch. Beyond it the window is shortened, never sampled. */
@@ -280,8 +285,24 @@ export async function buildRecord(client: CoinGeckoClient, opts: RecordOptions):
       pages++;
       if (!cursor || !anyInOrAfter || pages >= 60) break;
     }
-    liquidity.sort((a, b) => a.ts - b.ts || (a.sig < b.sig ? -1 : 1));
   }
+
+  // 7. From Solana itself: LP burns for every pool, and adds and removals
+  // where the API has none. A pool with no LP token, or an RPC that does not
+  // answer in time, leaves the record as it is.
+  if (opts.rpc) {
+    try {
+      const read = await readLiquidity(opts.rpc, { pool: poolAddress, tokenMint: tokenAddr, counterMint: counterAddr, from, to, trades, timeoutMs: opts.rpcTimeoutMs });
+      if (read.covered) {
+        const fromApi = liquidityCoverage === 'coingecko';
+        liquidity.push(...read.events.filter((e) => e.kind === 'burn' || !fromApi));
+        if (!fromApi) liquidityCoverage = 'rpc';
+      }
+    } catch {
+      // Not covered this time.
+    }
+  }
+  liquidity.sort((a, b) => a.ts - b.ts || (a.sig < b.sig ? -1 : 1));
 
   return {
     version: 1,

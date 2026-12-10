@@ -68,7 +68,7 @@ function prepare(pcm: Pcm, rate: number, rms: number): Float32Array {
   return out;
 }
 
-const UP = new Set(['big_buy', 'new_high', 'comeback', 'buy_run', 'liquidity_add']);
+const UP = new Set(['big_buy', 'new_high', 'comeback', 'buy_run', 'liquidity_add', 'lp_burn']);
 
 export interface CrowdCue {
   /** Seconds into the audio. */

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { currentStatus } from '../../../server/pipeline';
@@ -6,6 +7,17 @@ import { ClipView } from './ClipView';
 import { Progress } from './Progress';
 
 export const dynamic = 'force-dynamic';
+
+/** Title and description for link previews: the token and the clip's biggest line. */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const clip = await getClip((await params).id);
+  if (!clip) return { title: 'On Comms' };
+  const caps = (x: string): number => x.replace(/[^A-Z]/g, '').length;
+  const loudest = [...clip.lines].sort((a, b) => caps(b.caption) - caps(a.caption))[0];
+  const title = `$${clip.token.symbol} on comms`;
+  const description = `${loudest ? `"${loudest.caption}" ` : ''}Football-style commentary where every line is a real onchain trade. Data by CoinGecko API.`;
+  return { title, description, openGraph: { title, description, siteName: 'On Comms' }, twitter: { card: 'summary', title, description } };
+}
 
 export default async function ClipPage({
   params,

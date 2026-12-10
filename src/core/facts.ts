@@ -105,6 +105,12 @@ export function factsFor(e: MatchEvent, symbol: string): EventFacts {
       return { ...base, what: 'Liquidity was added to the pool in one transaction.', facts: { 'value added': money(d.usd) } };
     case 'liquidity_remove':
       return { ...base, what: 'Liquidity was removed from the pool in one transaction.', facts: { 'value removed': money(d.usd) } };
+    case 'lp_burn':
+      return {
+        ...base,
+        what: 'LP tokens were burned in one transaction and nothing was withdrawn. The liquidity those tokens stood for stays in the pool.',
+        facts: { 'LP tokens burned': count(d.lpTokens), ...(d.sharePct !== undefined ? { 'share of all LP tokens': pct(d.sharePct) } : {}) },
+      };
     case 'comeback':
       return {
         ...base,

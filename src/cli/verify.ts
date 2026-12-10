@@ -15,6 +15,7 @@ import { readFile } from 'node:fs/promises';
 import { hashOf } from '../core/canonical';
 import type { ClipData } from '../core/clip-types';
 import { detect } from '../core/detect';
+import { checkLiquidity, findPoolAccounts } from '../core/liquidity';
 import { checkTrade, explorerUrl, readReport, rpcUrl } from '../core/report';
 import type { Trade, TradeRecord } from '../core/types';
 import { loadEnv, parseArgs } from './args';
@@ -122,6 +123,27 @@ for (const s of picked) {
     say(false, `trade ${s.slice(0, 8)}…`, err instanceof Error ? err.message : String(err));
   }
   await new Promise((r) => setTimeout(r, 600));
+}
+
+// 6. Liquidity moves and LP burns that were read from Solana are read again.
+const fromChain = record.liquidity.filter((e) => e.source === 'rpc');
+if (fromChain.length > 0) {
+  console.log(`\nChecking ${Math.min(fromChain.length, sampleSize)} liquidity event(s) against Solana mainnet`);
+  const accounts = await findPoolAccounts(mainnet, record.pool.address, record.token.address, record.counterToken.address);
+  if (!accounts) say(false, 'pool has an LP token', 'no LP mint found for the pool');
+  else {
+    const inClip = new Set(clip.lines.flatMap((l) => l.sigs));
+    const order = [...fromChain].sort((a, b) => Number(inClip.has(b.sig)) - Number(inClip.has(a.sig)));
+    for (const e of order.slice(0, sampleSize)) {
+      try {
+        const result = await checkLiquidity(mainnet, e, accounts);
+        say(result.ok, `${e.kind === 'burn' ? 'LP burn' : 'liquidity ' + e.kind} ${e.sig.slice(0, 8)}… ${result.detail}`, result.detail);
+      } catch (err) {
+        say(false, `liquidity ${e.sig.slice(0, 8)}…`, err instanceof Error ? err.message : String(err));
+      }
+      await new Promise((r) => setTimeout(r, 600));
+    }
+  }
 }
 
 console.log(failed === 0 ? '\nVERIFIED: every check passed.' : `\nNOT VERIFIED: ${failed} check(s) failed.`);

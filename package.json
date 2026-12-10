@@ -19,7 +19,11 @@
     "setup:video": "node scripts/setup-video.mjs",
     "wallet": "tsx src/cli/wallet.ts",
     "report": "tsx src/cli/report.ts",
-    "verify": "tsx src/cli/verify.ts"
+    "verify": "tsx src/cli/verify.ts",
+    "timing": "tsx src/cli/timing.ts",
+    "demo": "tsx src/cli/demo.ts",
+    "liquidity": "tsx src/cli/liquidity.ts",
+    "scan:liquidity": "tsx src/cli/scan-liquidity.ts"
   },
   "engines": {
     "node": ">=20"

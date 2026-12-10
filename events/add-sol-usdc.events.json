@@ -1,0 +1,233 @@
+{
+ "version": 1,
+ "pool": "58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2",
+ "token": {
+  "address": "So11111111111111111111111111111111111111112",
+  "symbol": "SOL"
+ },
+ "window": {
+  "from": 1796901600,
+  "to": 1796905200
+ },
+ "recordHash": "223b7b707c357447dc1fe9b07c2fdab9d36e841d523a04dc9060dc2600a0e9e6",
+ "events": [
+  {
+   "id": "kickoff-1",
+   "type": "kickoff",
+   "ts": 1796901608,
+   "sigs": [
+    "2P3n3ZxA4mQeX5uGkjhu74yYkwrohfWbwoWKnKXiAEfofV7UjQGkgoqSa3oq1nFiSqwbSdPYdUBb7uSScSir7JdN"
+   ],
+   "data": {
+    "priceUsd": 60.0396,
+    "poolCreatedInWindow": false
+   },
+   "score": 25
+  },
+  {
+   "id": "crowd-1",
+   "type": "crowd",
+   "ts": 1796901608,
+   "sigs": [],
+   "data": {
+    "buyers": 169,
+    "sellers": 102,
+    "buys": 502,
+    "sells": 395,
+    "trades": 897,
+    "buyUsd": 18147.23,
+    "sellUsd": 19134.41,
+    "flaggedTrades": 8
+   },
+   "score": 54.9
+  },
+  {
+   "id": "big_buy-1",
+   "type": "big_buy",
+   "ts": 1796901667,
+   "sigs": [
+    "4Y591rMTgWjwD9chgr9LmpMKPom5KbTjWq4dtPry4BpYJab3xXFfKTTwFWJNnjKgt2CMo7kV9BNpeAaoPQ4nEoYG"
+   ],
+   "data": {
+    "usd": 516.88,
+    "tokenAmount": 8.60103,
+    "priceUsd": 60.0955,
+    "wallet": "eUwUeqKueB2kCUjmznww86te5cbTGqttAzD36BstWoJ",
+    "aboveP99": true,
+    "thresholdUsd": 501.48
+   },
+   "score": 40.9
+  },
+  {
+   "id": "pressure_flip-1",
+   "type": "pressure_flip",
+   "ts": 1796902201,
+   "sigs": [
+    "XMG4xVhDmtzm1Ue7KZahj8m6F7fqpNwTNJJNZ7p6RR4c7BnfTrJmhW7wasuq2K1p1gbmDfpXBdTk92Ajr8nEKTY"
+   ],
+   "data": {
+    "from": "selling",
+    "to": "buying",
+    "buyPctBefore": 12,
+    "buyPctAfter": 96
+   },
+   "score": 46.8
+  },
+  {
+   "id": "big_sell-1",
+   "type": "big_sell",
+   "ts": 1796902291,
+   "sigs": [
+    "59jujPP7SEC9jbNExTU9wcSxqcx7xtB6N2m8gyBr2Hg4wkLTGQ4DVE8wgWqzUa23LqMhEzNCyakPHVvqfzawBuyq"
+   ],
+   "data": {
+    "usd": 601.58,
+    "tokenAmount": 10.0247,
+    "priceUsd": 60.0098,
+    "wallet": "FHpcNSe6tb2n15bAdq4BkeYWGyZKFD7yLYrH92ng7wCT",
+    "aboveP99": true,
+    "thresholdUsd": 501.48
+   },
+   "score": 45.3
+  },
+  {
+   "id": "buy_run-1",
+   "type": "buy_run",
+   "ts": 1796902389,
+   "sigs": [
+    "A5Ra8aAX7kx4ZnjPA6UKNjZj4YGLK3tyTvBSi92t6ctYj7Xrp9nTQmFJCaXG54Xf6MkdvNH2ETcPhypdDzDG35e",
+    "5VUP65cmAzscUwJHesH8FqBrQQZZ8JihF85RqTDKXpLqQuM9xwBBAJZ3mt2KAZjfiLvvXUfKukKmuDiF7W9rYW8z"
+   ],
+   "data": {
+    "count": 16,
+    "usd": 24.22,
+    "seconds": 10,
+    "wallets": 4
+   },
+   "score": 36
+  },
+  {
+   "id": "liquidity_add-1",
+   "type": "liquidity_add",
+   "ts": 1796902445,
+   "sigs": [
+    "4tdWXESmo7YStR8ZfUSFgzmdz6rBQfnrGtSoSNMYjySrB6aDEQzCSBTwboE9i45Xs1WTSmYSWfwoWSdVUzoa9XTc"
+   ],
+   "data": {
+    "usd": 299.57,
+    "wallet": "95UmRrsveuvAYfbQq8TbpG7uYiAxffpCrheVCXVwr6jJ",
+    "source": "rpc"
+   },
+   "score": 35.2
+  },
+  {
+   "id": "big_buy-2",
+   "type": "big_buy",
+   "ts": 1796903200,
+   "sigs": [
+    "4v8iurGBR54anNpZGSniiebWDi9esGQ8hqT415jDcRYgPXuhUKo7NCvf7Y1kUHrGpcLLDJGxUiUiq8NkmTcQTg8J"
+   ],
+   "data": {
+    "usd": 505.32,
+    "tokenAmount": 8.43588,
+    "priceUsd": 59.9007,
+    "wallet": "7iZV5CmjMVf381U473HoXCt2MrUzL91iMPkLGaH2zRTW",
+    "aboveP99": true,
+    "thresholdUsd": 501.48
+   },
+   "score": 40.2
+  },
+  {
+   "id": "big_sell-2",
+   "type": "big_sell",
+   "ts": 1796903820,
+   "sigs": [
+    "3oKKz6RqPNeB23YSr9HuFpbrvyA4RzqYJV5epsdhxaPSDwNC8Hv9RLeJSX3zy8JKCBujXhyfeujRwtfFf4EeJtEM"
+   ],
+   "data": {
+    "usd": 1005.23,
+    "tokenAmount": 16.7357,
+    "priceUsd": 60.0649,
+    "wallet": "FHpcNSe6tb2n15bAdq4BkeYWGyZKFD7yLYrH92ng7wCT",
+    "aboveP99": true,
+    "thresholdUsd": 501.48
+   },
+   "score": 60.1
+  },
+  {
+   "id": "big_sell-3",
+   "type": "big_sell",
+   "ts": 1796904032,
+   "sigs": [
+    "5BEwvy69MDc7KL6bXhQ6UyWwkum9oAGPebB5YDTvPzeFZGVXVjQhbZKo1rDsKnWkZkfdctHdKFkyh1A4uEVi9g9k"
+   ],
+   "data": {
+    "usd": 898.41,
+    "tokenAmount": 15,
+    "priceUsd": 59.8942,
+    "wallet": "BmPaY9sCpdc3TFa3qWmhHC8jXG6KDSZ7hpDnPXsL7CB7",
+    "aboveP99": true,
+    "thresholdUsd": 501.48
+   },
+   "score": 56.8
+  },
+  {
+   "id": "big_buy-3",
+   "type": "big_buy",
+   "ts": 1796904661,
+   "sigs": [
+    "5t811Q59Bqn7UWRWyiEpt8VY1B8FJk1CsxHATubKrKvbAsRrjTLhrgqdZzNEsGwhfeLAhgXX4v8xqn7YkBdwj654"
+   ],
+   "data": {
+    "usd": 570.63,
+    "tokenAmount": 9.53195,
+    "priceUsd": 59.8647,
+    "wallet": "5T229oePmJGE5Cefys8jE9Jq8C7qfGNNWy3RVA7SmwEP",
+    "aboveP99": true,
+    "thresholdUsd": 501.48
+   },
+   "score": 43.7
+  },
+  {
+   "id": "sell_run-1",
+   "type": "sell_run",
+   "ts": 1796905057,
+   "sigs": [
+    "KGoWAQN2DxsYPS6TxmNyNMYAF9XN9GC3NBm4VkZFPSmJTi7SxUy3ZSxYKk7HCaQE8KYqKNnt6e2hiojYRUg27Au",
+    "ZfTxfLCpyqASG4JPeNwtR5QMhkBo5T9X6dG8nikKb46KDbnBaGYKmejeDyVFmusDXeTYnS7Mzy8uZNrL92Ep8SW"
+   ],
+   "data": {
+    "count": 15,
+    "usd": 137.79,
+    "seconds": 11,
+    "wallets": 7
+   },
+   "score": 35
+  },
+  {
+   "id": "full_time-1",
+   "type": "full_time",
+   "ts": 1796905200,
+   "sigs": [
+    "2qXhhdQKPh3QVwT84waQmuFcyZdXdMCVqLj8kqGYiihgoa2ToBfs7SFWfxF6EEChS5Wpc8wDYbmmdFoABRH1He2Z"
+   ],
+   "data": {
+    "priceUsd": 59.863,
+    "pctFromKickoff": -0.3,
+    "trades": 897,
+    "volumeUsd": 37281.65,
+    "seconds": 3592
+   },
+   "score": 55
+  }
+ ],
+ "selected": [
+  "crowd-1",
+  "big_buy-1",
+  "pressure_flip-1",
+  "big_sell-2",
+  "big_sell-3",
+  "big_buy-3",
+  "full_time-1"
+ ]
+}

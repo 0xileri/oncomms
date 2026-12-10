@@ -8,6 +8,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { hashOf } from '../core/canonical';
 import { CoinGeckoClient } from '../core/coingecko';
 import { buildRecord } from '../core/record';
+import { rpcUrl } from '../core/report';
 import { loadEnv, parseArgs, toEpoch } from './args';
 
 await loadEnv();
@@ -29,6 +30,8 @@ const record = await buildRecord(client, {
   from: args.from ? toEpoch(args.from as string) : undefined,
   to: args.to ? toEpoch(args.to as string) : undefined,
   maxTrades: args['max-trades'] ? Number(args['max-trades']) : undefined,
+  rpc: args['no-rpc'] ? undefined : rpcUrl('mainnet-beta'),
+  rpcTimeoutMs: 60_000,
 });
 
 const label = (args.name as string | undefined) ?? `${record.token.symbol.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${record.window.to}`;

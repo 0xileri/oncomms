@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClipData } from '../../../core/clip-types';
 import { Clip, FPS } from '../../../video/Clip';
 import { Downloads } from './Downloads';
+import { Share } from './Share';
 import { SignClip } from './SignClip';
 
 function utc(ts: number): string {
@@ -99,6 +100,7 @@ export function ClipView({ clip, startAt = 0 }: { clip: ClipData; startAt?: numb
 
         <h2>Take it with you</h2>
         <Downloads id={clip.id} />
+        <Share clip={clip} origin={origin} />
 
         <h2>The commentary, line by line</h2>
         <ol className="lines">

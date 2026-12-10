@@ -36,10 +36,18 @@ export interface LiquidityEvent {
   sig: string;
   ts: number;
   wallet: string;
-  kind: 'add' | 'remove';
+  /** burn = LP tokens destroyed with nothing withdrawn, so that liquidity stays in the pool. */
+  kind: 'add' | 'remove' | 'burn';
+  /** Value moved in USD. 0 for a burn. */
   usd: number;
   /** Where this event was read from. */
   source: 'coingecko' | 'rpc';
+  /** RPC adds and removals: how much of the picked token entered or left the pool. */
+  tokenAmount?: number;
+  /** Burns: LP tokens destroyed. */
+  lpAmount?: number;
+  /** Burns: share of all LP tokens that existed just before, in percent, when it could be worked out. */
+  lpSharePct?: number;
 }
 
 /**
@@ -90,6 +98,7 @@ export type EventType =
   | 'pressure_flip'
   | 'liquidity_add'
   | 'liquidity_remove'
+  | 'lp_burn'
   | 'comeback'
   | 'quiet'
   | 'full_time';

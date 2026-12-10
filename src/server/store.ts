@@ -143,3 +143,43 @@ export async function listClips(limit = 12): Promise<ClipData[]> {
   }
   return out.sort((a, b) => b.window.to - a.window.to).slice(0, limit);
 }
+
+/** One clip made on this server, and how long its steps took. */
+export interface Run {
+  id: string;
+  createdAt: number;
+  /** Trades in the window. */
+  trades: number | null;
+  /** Seconds of work until the clip could be watched. */
+  playableSeconds: number;
+  /** Seconds of work until both MP4s were ready, when they were rendered. */
+  mp4Seconds: number | null;
+}
+
+/** Recent finished clips made from the form, newest first, with their recorded timings. */
+export async function listRuns(limit = 10): Promise<Run[]> {
+  let ids: string[] = [];
+  try {
+    ids = await readdir(path.join(DATA_DIR, 'clips'));
+  } catch {
+    return [];
+  }
+  const runs: Run[] = [];
+  for (const id of ids) {
+    if (!validId(id)) continue;
+    const status = await readJson<ClipStatus>(path.join(madeDir(id), 'status.json'));
+    const t = status?.timings;
+    if (!status || status.stage !== 'done' || !t || t.recording === undefined || t.voicing === undefined) continue;
+    const playable = (t.recording ?? 0) + (t.detecting ?? 0) + (t.writing ?? 0) + t.voicing + (t.reporting ?? 0);
+    const rendered = status.video.portrait === 'ready' && status.video.landscape === 'ready';
+    const list = await readJson<{ events: { type: string; data: { trades?: number } }[] }>(path.join(madeDir(id), 'events.json'));
+    runs.push({
+      id,
+      createdAt: status.createdAt,
+      trades: list?.events.find((e) => e.type === 'crowd')?.data.trades ?? null,
+      playableSeconds: Math.round(playable * 10) / 10,
+      mp4Seconds: rendered ? Math.round((playable + (t.render_portrait ?? 0) + (t.render_landscape ?? 0)) * 10) / 10 : null,
+    });
+  }
+  return runs.sort((a, b) => b.createdAt - a.createdAt).slice(0, limit);
+}

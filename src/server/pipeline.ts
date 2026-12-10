@@ -5,7 +5,7 @@ import { loadCrowdSounds, mixCrowd } from '../core/crowd';
 import { CoinGeckoClient } from '../core/coingecko';
 import { detect } from '../core/detect';
 import { buildRecord } from '../core/record';
-import { loadWallet, memoFor, writeReport } from '../core/report';
+import { loadWallet, memoFor, rpcUrl, writeReport } from '../core/report';
 import { writeScript } from '../core/script';
 import { joinLines, speak, toWav, trimSilence } from '../core/voice';
 import { canRender, renderClip } from './render';
@@ -185,8 +185,9 @@ async function run(status: ClipStatus): Promise<void> {
     isPool = false;
   }
   let record;
+  const chain = { rpc: rpcUrl('mainnet-beta'), rpcTimeoutMs: 12_000 };
   try {
-    record = await buildRecord(client, isPool ? { pool: input.address, minutes: input.minutes } : { token: input.address, minutes: input.minutes });
+    record = await buildRecord(client, isPool ? { pool: input.address, minutes: input.minutes, ...chain } : { token: input.address, minutes: input.minutes, ...chain });
   } catch (err) {
     const text = err instanceof Error ? err.message : String(err);
     if (/No pool found|404|not in pool/i.test(text)) throw new MatchError('No Solana pool was found for that address. Paste a token mint or a pool address.');
