@@ -15,7 +15,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "clip": "tsx src/cli/clip.ts"
+    "clip": "tsx src/cli/clip.ts",
+    "setup:video": "node scripts/setup-video.mjs"
   },
   "engines": {
     "node": ">=20"
@@ -30,7 +31,10 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
+    "@remotion/bundler": "^4.0.549",
+    "@remotion/google-fonts": "^4.0.549",
     "@remotion/player": "^4.0.549",
+    "@remotion/renderer": "^4.0.549",
     "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

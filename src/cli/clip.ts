@@ -5,7 +5,7 @@
  *
  * Reads records/<name>.json, scripts/<name>.script.json and
  * audio/<name>[-suffix].wav + .timings.json, and writes
- * clips/<name>.json and public/clips/<name>.wav.
+ * samples/<name>/clip.json and samples/<name>/audio.wav.
  */
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { buildClip } from '../core/clip';
@@ -25,9 +25,8 @@ const record = JSON.parse(await readFile(`records/${name}.json`, 'utf8')) as Tra
 const script = JSON.parse(await readFile(`scripts/${name}.script.json`, 'utf8')) as Script;
 const timings = JSON.parse(await readFile(`audio/${audioName}.timings.json`, 'utf8')) as TimedLine[];
 
-const clip = buildClip(name, record, script, timings, `/clips/${name}.wav`);
-await mkdir('clips', { recursive: true });
-await mkdir('public/clips', { recursive: true });
-await writeFile(`clips/${name}.json`, JSON.stringify(clip, null, 1) + '\n');
-await copyFile(`audio/${audioName}.wav`, `public/clips/${name}.wav`);
-console.log(`Saved clips/${name}.json: ${clip.lines.length} lines, ${clip.bars.length} bars of ${clip.barSeconds}s, ${clip.durationSeconds}s long`);
+const clip = buildClip(name, record, script, timings, `/api/clips/${name}/audio`);
+await mkdir(`samples/${name}`, { recursive: true });
+await writeFile(`samples/${name}/clip.json`, JSON.stringify(clip, null, 1) + '\n');
+await copyFile(`audio/${audioName}.wav`, `samples/${name}/audio.wav`);
+console.log(`Saved samples/${name}/clip.json: ${clip.lines.length} lines, ${clip.bars.length} bars of ${clip.barSeconds}s, ${clip.durationSeconds}s long`);

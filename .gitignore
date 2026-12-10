@@ -10,3 +10,5 @@ out/
 audio/*.wav
 next-env.d.ts
 .next/
+data/
+remotion-bundle/

@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+.env
+.env.*
+data
+remotion-bundle
+audio/*.wav
+*.log

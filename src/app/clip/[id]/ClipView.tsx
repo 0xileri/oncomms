@@ -4,6 +4,7 @@ import { Player, type PlayerRef } from '@remotion/player';
 import { useEffect, useRef, useState } from 'react';
 import type { ClipData } from '../../../core/clip-types';
 import { Clip, FPS } from '../../../video/Clip';
+import { Downloads } from './Downloads';
 
 function utc(ts: number): string {
   return new Date(ts * 1000).toISOString().slice(11, 19);
@@ -67,6 +68,9 @@ export function ClipView({ clip, startAt = 0 }: { clip: ClipData; startAt?: numb
             {clip.pool.address}
           </a>
         </p>
+
+        <h2>Take it with you</h2>
+        <Downloads id={clip.id} />
 
         <h2>The commentary, line by line</h2>
         <ol className="lines">

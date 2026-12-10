@@ -1,6 +1,7 @@
 import React from 'react';
-import { AbsoluteFill, Audio, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Audio, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { windowTimeAt, type ClipData, type ClipLine } from '../core/clip-types';
+import { BODY_FONT as BODY, DISPLAY_FONT as FONT } from './fonts';
 
 export const FPS = 30;
 
@@ -14,8 +15,6 @@ const C = {
   buy: '#3ddc84',
   sell: '#ff5d62',
 };
-const FONT = '"Arial Black", "Helvetica Neue", Arial, sans-serif';
-const BODY = '"Helvetica Neue", Arial, sans-serif';
 
 const LABEL: Record<string, string> = {
   kickoff: 'KICK-OFF',
@@ -47,12 +46,10 @@ function isShout(caption: string): boolean {
 
 export interface ClipProps {
   clip: ClipData;
-  /** Use staticFile() for the audio path. True when rendering, false in the web player. */
-  staticAudio?: boolean;
   [key: string]: unknown;
 }
 
-export const Clip: React.FC<ClipProps> = ({ clip, staticAudio }) => {
+export const Clip: React.FC<ClipProps> = ({ clip }) => {
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
   const t = frame / fps;
@@ -100,11 +97,9 @@ export const Clip: React.FC<ClipProps> = ({ clip, staticAudio }) => {
     extrapolateRight: 'clamp',
   });
 
-  const audioSrc = staticAudio ? staticFile(clip.audio.replace(/^\//, '')) : clip.audio;
-
   return (
     <AbsoluteFill style={{ backgroundColor: C.bg, color: C.text, fontFamily: BODY }}>
-      <Audio src={audioSrc} />
+      {clip.audio ? <Audio src={clip.audio} /> : null}
 
       {/* Pitch stripes */}
       <AbsoluteFill

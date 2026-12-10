@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getClip } from '../../clips';
+import { currentStatus } from '../../../server/pipeline';
+import { getClip } from '../../../server/store';
 import { ClipView } from './ClipView';
+import { Progress } from './Progress';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +17,8 @@ export default async function ClipPage({
   const { id } = await params;
   const startAt = Number((await searchParams).t ?? 0) || 0;
   const clip = await getClip(id);
-  if (!clip) notFound();
+  const status = clip ? null : await currentStatus(id);
+  if (!clip && !status) notFound();
   return (
     <main className="wrap">
       <header className="top">
@@ -24,7 +27,11 @@ export default async function ClipPage({
         </Link>
         <span className="tagline">Every token has a match. On Comms calls it.</span>
       </header>
-      <ClipView clip={clip} startAt={startAt} />
+      {clip ? (
+        <ClipView clip={clip} startAt={startAt} />
+      ) : (
+        <Progress id={id} initial={{ stage: status!.stage, message: status!.message, createdAt: status!.createdAt }} />
+      )}
       <footer className="foot">
         <span>Every line is a real onchain event. Click one to open its transaction.</span>
         <span>Data by CoinGecko API</span>
