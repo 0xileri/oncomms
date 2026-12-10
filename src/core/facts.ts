@@ -26,6 +26,13 @@ function count(n: number): string {
   return n.toLocaleString('en-US');
 }
 
+/** A length of time as one fact: seconds when short, minutes once it is two minutes or more. */
+function span(seconds: number, what: string): Record<string, string> {
+  if (seconds <= 0) return {};
+  if (seconds < 120) return { [`seconds ${what}`]: count(seconds) };
+  return { [`minutes ${what}`]: String(Math.round(seconds / 6) / 10) };
+}
+
 function pct(n: number): string {
   return `${Math.abs(n)}%`;
 }
@@ -85,7 +92,7 @@ export function factsFor(e: MatchEvent, symbol: string): EventFacts {
           'trades in a row': count(d.count),
           'different wallets': count(d.wallets),
           'total value': money(d.usd),
-          ...(d.seconds > 0 ? { 'seconds it took': count(d.seconds) } : {}),
+          ...span(d.seconds, 'it took'),
         },
       };
     case 'pressure_flip':
@@ -102,13 +109,13 @@ export function factsFor(e: MatchEvent, symbol: string): EventFacts {
       return {
         ...base,
         what: 'After the low, the price recovered.',
-        facts: { 'rise from the low': pct(d.pctFromLow), ...(d.seconds > 0 ? { 'seconds from the low to the recovery': count(d.seconds) } : {}) },
+        facts: { 'rise from the low': pct(d.pctFromLow), ...span(d.seconds, 'from the low to the recovery') },
       };
     case 'quiet':
       return {
         ...base,
         what: d.untilWindowEnd ? 'Trading stops and does not resume before the window ends.' : 'A stretch with no trades at all.',
-        facts: { 'seconds with no trades': count(d.seconds) },
+        facts: span(d.seconds, 'with no trades'),
       };
     case 'full_time':
       return {

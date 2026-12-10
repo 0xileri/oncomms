@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import path from 'node:path';
 import { buildClip } from '../core/clip';
 import { CoinGeckoClient } from '../core/coingecko';
 import { detect } from '../core/detect';
@@ -7,7 +8,7 @@ import { writeScript } from '../core/script';
 import { joinLines, speak, toWav, trimSilence } from '../core/voice';
 import { canRender, renderClip } from './render';
 import type { ClipData } from '../core/clip-types';
-import { getClip, getStatus, saveFile, saveStatus, type ClipStatus, type Stage, type VideoFormat } from './store';
+import { clipFile, getClip, getStatus, madeDir, saveFile, saveStatus, type ClipStatus, type Stage, type VideoFormat } from './store';
 
 const MIN_LINES = 3;
 const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -86,7 +87,11 @@ export async function currentStatus(id: string): Promise<ClipStatus | null> {
     await saveStatus(status);
     return status;
   }
-  if (status.sample && status.video.portrait !== 'ready' && (await canRender())) {
+  // A sample's clip can change with a new deploy; its saved video is then out of date.
+  const clip = await getClip(id);
+  const isSample = clip !== null && (await clipFile(id, 'clip.json')) !== path.join(madeDir(id), 'clip.json');
+  const stale = isSample && !status.sample && status.renderedFor !== versionOf(clip);
+  if (((status.sample && status.video.portrait !== 'ready') || stale) && (await canRender())) {
     const now = Math.floor(Date.now() / 1000);
     const queued: ClipStatus = { ...status, sample: undefined, stage: 'rendering', message: 'Rendering the video', video: { portrait: 'pending', landscape: 'pending' }, createdAt: now };
     await saveStatus(queued);
@@ -135,7 +140,12 @@ async function drain(): Promise<void> {
   }
 }
 
+function versionOf(clip: ClipData): string {
+  return `${clip.hashes.events}:${clip.durationSeconds}`;
+}
+
 async function renderBoth(status: ClipStatus, clip: ClipData): Promise<void> {
+  status.renderedFor = versionOf(clip);
   for (const format of ['portrait', 'landscape'] as VideoFormat[]) {
     const started = Date.now();
     try {

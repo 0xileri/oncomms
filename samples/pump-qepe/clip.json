@@ -971,9 +971,9 @@
    "sigs": [
     "GwjZwx2mHr8UD7N16AURas9LRNFvopoiwPjfCE69A9h9R5Kp76cMX5fShtNow6GqbXKtkM6mN3UnDGYqqPvKvy5"
    ],
-   "caption": "Kick-off for QEPE, and one wallet opens with a $2,038 buy.",
+   "caption": "Kick-off in the QEPE pool, and one wallet opens with a $2,038 buy.",
    "start": 0,
-   "end": 7.34172,
+   "end": 8.27662,
    "priceUsd": 0.000117625
   },
   {
@@ -983,9 +983,9 @@
    "sigs": [
     "naZhugH46FadHPfuhL8v8wdh5tBLBbMuXtLH8YkjfRT4JNkcLQwZsmL4GuxukdDzCB41ZamtpcDzdGmAJBLoEg4"
    ],
-   "caption": "Another heavy boot forward: a single buy of $1,971.",
-   "start": 7.64172,
-   "end": 16.091,
+   "caption": "Another heavy buy arrives, nearly $2,000 in a single trade.",
+   "start": 8.57662,
+   "end": 14.0628,
    "priceUsd": 0.000257744
   },
   {
@@ -995,9 +995,9 @@
    "sigs": [
     "4XEzNgmwu6GdRs8LSFVH1Nf8r3M9MGfC9ug7ZttMhiRDLusQ8PobgeLaEScU2k9Cz1W3hfjJUv8iH6JxLHWrsSEB"
    ],
-   "caption": "Counter-attack! A $1,321 sell tests the defence. The crowd holds its breath...",
-   "start": 16.391,
-   "end": 23.5331,
+   "caption": "A counter-attack! A $1,321 sell tests the defence. The crowd holds its breath.",
+   "start": 14.3628,
+   "end": 23.7904,
    "priceUsd": 0.00031612
   },
   {
@@ -1007,9 +1007,9 @@
    "sigs": [
     "JJ2fQMj3zTkgbRZZftMmLgmMfQxH16vxs4eHwEjBzpfp1PK2SiDYXxqCnQpfBXVNX9iBZsK1Bqfrg7T4STMpGFo"
    ],
-   "caption": "AND IT'S IN! 00:44 — TOP OF THE WINDOW, UP 321.8% FROM KICK-OFF!",
-   "start": 23.8331,
-   "end": 34.5607,
+   "caption": "AND THERE IT IS AT 00:44! UP 321.8% FROM THE OPEN!",
+   "start": 24.0904,
+   "end": 34.6787,
    "priceUsd": 0.000399771
   },
   {
@@ -1020,9 +1020,9 @@
     "5KqYk9BgwZs9LnaqDkieXPV28qV62tAoA9KoNunqsbkZMiQHumJK31aquZp68teyiQowmRTtMqGf4yxPEYbVij7a",
     "JJ2fQMj3zTkgbRZZftMmLgmMfQxH16vxs4eHwEjBzpfp1PK2SiDYXxqCnQpfBXVNX9iBZsK1Bqfrg7T4STMpGFo"
    ],
-   "caption": "What a turnaround: 380.8% up off the low in 1,602 seconds.",
-   "start": 34.8607,
-   "end": 43.0325,
+   "caption": "WHAT A COMEBACK! 380.8% OFF THE LOW IN 26.7 MINUTES!",
+   "start": 34.9787,
+   "end": 43.7517,
    "priceUsd": 0.0003542370566
   },
   {
@@ -1032,9 +1032,9 @@
    "sigs": [
     "5Xofjf1t6scxJ6zC3rJUnEN44ykLMZxbe3fMNqzZUqRm4JCauwiVTbBufDWCNGvKLZjKcQLXixFHGjmpk8BoYLUB"
    ],
-   "caption": "Straight back the other way, a $1,192 sell.",
-   "start": 43.3325,
-   "end": 50.6705,
+   "caption": "Seconds later, a $1,192 sell takes some possession back.",
+   "start": 44.0517,
+   "end": 49.142,
    "priceUsd": 0.00035298
   },
   {
@@ -1045,13 +1045,13 @@
     "5eDhXyVVtPcQZzQejbfZDFdMMqVQzQzn2fxUvhT2BZgSyBq4HVgKMcpHrn76LeEu4zKx9P2thdviqDjWvoip5arW"
    ],
    "caption": "Full time. Up 277.6%, over 5,400 trades.",
-   "start": 50.9705,
-   "end": 60.3958,
+   "start": 49.442,
+   "end": 58.7995,
    "priceUsd": 0.000357949
   }
  ],
  "audio": "/api/clips/pump-qepe/audio",
- "durationSeconds": 61.9958,
+ "durationSeconds": 60.3995,
  "hashes": {
   "record": "06b72176bf5480da8a318569c0d1bfaafdd5e5e92f71a10399e0b447fa8c94a8",
   "events": "c19592a30d937c16fa4183e1f1b690e0c999a42a171a78df62f1c43a520ad759"

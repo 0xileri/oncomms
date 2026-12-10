@@ -25,6 +25,8 @@ export interface ClipStatus {
   updatedAt: number;
   /** True for a shipped sample that has no saved status yet. */
   sample?: boolean;
+  /** Which version of the clip the video was rendered from. */
+  renderedFor?: string;
 }
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/i;

@@ -7,8 +7,8 @@
    "sigs": [
     "GwjZwx2mHr8UD7N16AURas9LRNFvopoiwPjfCE69A9h9R5Kp76cMX5fShtNow6GqbXKtkM6mN3UnDGYqqPvKvy5"
    ],
-   "caption": "Kick-off for QEPE, and one wallet opens with a $2,038 buy.",
-   "spoken": "Kick-off for QEPE, and one wallet opens with a two thousand and thirty-eight dollar buy."
+   "caption": "Kick-off in the QEPE pool, and one wallet opens with a $2,038 buy.",
+   "spoken": "Kick-off in the QEPE pool, and one wallet opens with a two thousand and thirty-eight dollar buy."
   },
   {
    "eventId": "big_buy-2",
@@ -16,8 +16,8 @@
    "sigs": [
     "naZhugH46FadHPfuhL8v8wdh5tBLBbMuXtLH8YkjfRT4JNkcLQwZsmL4GuxukdDzCB41ZamtpcDzdGmAJBLoEg4"
    ],
-   "caption": "Another heavy boot forward: a single buy of $1,971.",
-   "spoken": "Another heavy boot forward: a single buy of one thousand nine hundred and seventy-one dollars."
+   "caption": "Another heavy buy arrives, nearly $2,000 in a single trade.",
+   "spoken": "Another heavy buy arrives, nearly two thousand dollars in a single trade."
   },
   {
    "eventId": "big_sell-2",
@@ -25,8 +25,8 @@
    "sigs": [
     "4XEzNgmwu6GdRs8LSFVH1Nf8r3M9MGfC9ug7ZttMhiRDLusQ8PobgeLaEScU2k9Cz1W3hfjJUv8iH6JxLHWrsSEB"
    ],
-   "caption": "Counter-attack! A $1,321 sell tests the defence. The crowd holds its breath...",
-   "spoken": "Counter-attack! A one thousand three hundred and twenty-one dollar sell tests the defence. The crowd holds its breath..."
+   "caption": "A counter-attack! A $1,321 sell tests the defence. The crowd holds its breath.",
+   "spoken": "A counter-attack! A one thousand three hundred and twenty-one dollar sell tests the defence. The crowd holds its breath."
   },
   {
    "eventId": "new_high-1",
@@ -34,8 +34,8 @@
    "sigs": [
     "JJ2fQMj3zTkgbRZZftMmLgmMfQxH16vxs4eHwEjBzpfp1PK2SiDYXxqCnQpfBXVNX9iBZsK1Bqfrg7T4STMpGFo"
    ],
-   "caption": "AND IT'S IN! 00:44 — TOP OF THE WINDOW, UP 321.8% FROM KICK-OFF!",
-   "spoken": "AND IT'S IN! zero forty-four — TOP OF THE WINDOW, UP three hundred and twenty-one point eight percent FROM KICK-OFF!"
+   "caption": "AND THERE IT IS AT 00:44! UP 321.8% FROM THE OPEN!",
+   "spoken": "AND THERE IT IS AT zero forty-four! UP three hundred and twenty-one point eight percent FROM THE OPEN!"
   },
   {
    "eventId": "comeback-1",
@@ -44,8 +44,8 @@
     "5KqYk9BgwZs9LnaqDkieXPV28qV62tAoA9KoNunqsbkZMiQHumJK31aquZp68teyiQowmRTtMqGf4yxPEYbVij7a",
     "JJ2fQMj3zTkgbRZZftMmLgmMfQxH16vxs4eHwEjBzpfp1PK2SiDYXxqCnQpfBXVNX9iBZsK1Bqfrg7T4STMpGFo"
    ],
-   "caption": "What a turnaround: 380.8% up off the low in 1,602 seconds.",
-   "spoken": "What a turnaround: three hundred and eighty point eight percent up off the low in one thousand six hundred and two seconds."
+   "caption": "WHAT A COMEBACK! 380.8% OFF THE LOW IN 26.7 MINUTES!",
+   "spoken": "WHAT A COMEBACK! three hundred and eighty point eight percent OFF THE LOW IN twenty-six point seven MINUTES!"
   },
   {
    "eventId": "big_sell-3",
@@ -53,8 +53,8 @@
    "sigs": [
     "5Xofjf1t6scxJ6zC3rJUnEN44ykLMZxbe3fMNqzZUqRm4JCauwiVTbBufDWCNGvKLZjKcQLXixFHGjmpk8BoYLUB"
    ],
-   "caption": "Straight back the other way, a $1,192 sell.",
-   "spoken": "Straight back the other way, a one thousand one hundred and ninety-two dollar sell."
+   "caption": "Seconds later, a $1,192 sell takes some possession back.",
+   "spoken": "Seconds later, a one thousand one hundred and ninety-two dollar sell takes some possession back."
   },
   {
    "eventId": "full_time-1",
