@@ -103,6 +103,9 @@ export function CallForm() {
           <p className="label label-live" id="trending-label">
             Trending on Solana now
           </p>
+          <p className="trending-note">
+            These are only the pools trending this hour, as shortcuts. <strong>Any Solana token works</strong>: paste its address above.
+          </p>
           <div className="trending-row" role="group" aria-labelledby="trending-label" aria-busy={trending === null}>
             {trending === null
               ? [0, 1, 2, 3].map((i) => <span key={i} className="chip chip-ghost" aria-hidden="true" />)

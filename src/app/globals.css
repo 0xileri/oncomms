@@ -461,6 +461,16 @@ p {
   margin-top: var(--s5);
 }
 
+.trending-note {
+  margin-top: var(--s2);
+  font-size: var(--fs-sm);
+  color: var(--dim);
+}
+
+.trending-note strong {
+  color: var(--text);
+}
+
 .trending-row {
   display: flex;
   gap: var(--s2);
