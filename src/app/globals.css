@@ -1,22 +1,25 @@
 /*
  * On Comms design system.
  * Every value used by a page comes from the tokens below.
- * The palette matches the rendered video (src/video/Clip.tsx) so the site and the clip read as one thing.
+ * The page is beige paper with lemon as the one accent. Lemon is only ever a fill behind ink,
+ * never a text colour, because it cannot reach AA contrast on beige.
+ * The rendered video (src/video/Clip.tsx) keeps its own dark pitch palette and sits on the page like a screen.
  */
 
 :root {
   /* Color */
-  --bg: #06110d;
-  --surface: #0b1a14;
-  --rule: #1c3a2f; /* hairlines between things */
-  --edge: #47705f; /* borders of controls: 3:1 against --bg */
-  --text: #f2f5ee;
-  --dim: #9bb0a5;
-  --accent: #c8ff3e;
-  --accent-ink: #06110d; /* text on accent */
-  --buy: #3ddc84;
-  --sell: #ff6b70;
-  --stripe: rgba(255, 255, 255, 0.022);
+  --bg: #f3ead8; /* beige */
+  --surface: #fbf6ea;
+  --rule: #dccfb4; /* hairlines between things */
+  --edge: #8c7b57; /* borders of controls: 3:1 against --bg */
+  --text: #1d1a12;
+  --dim: #6b5f45; /* 5:1 against --bg */
+  --accent: #f6de2a; /* lemon: a fill, never text */
+  --accent-ink: #1d1a12; /* text on accent */
+  --focus: #1d1a12;
+  --buy: #17693b;
+  --sell: #b3261e;
+  --stripe: rgba(60, 45, 10, 0.035);
 
   /* Type */
   --font-display: var(--ff-display), 'Arial Black', Arial, sans-serif;
@@ -49,8 +52,8 @@
   --tap: 44px;
 
   /* Depth */
-  --lift: 0 18px 50px rgba(0, 0, 0, 0.45);
-  --ring: 0 0 0 4px rgba(200, 255, 62, 0.18);
+  --lift: 0 18px 44px rgba(60, 45, 10, 0.22);
+  --ring: 0 0 0 4px rgba(246, 222, 42, 0.75);
 
   /* Motion */
   --t-fast: 120ms;
@@ -69,7 +72,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html,
@@ -94,7 +97,7 @@ p {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
   border-radius: var(--r-sm);
 }
@@ -138,19 +141,27 @@ p {
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--tap);
   font-family: var(--font-display);
-  font-size: var(--fs-md);
-  letter-spacing: 0.06em;
-  background: var(--accent);
-  color: var(--accent-ink);
-  padding: var(--s1) var(--s3);
-  border-radius: var(--r-sm);
+  font-size: var(--fs-lg);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--text);
   text-decoration: none;
-  transition: transform var(--t-fast) var(--ease);
 }
 
-.brand:hover {
-  transform: rotate(-2deg);
+.brand-mark {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  transition: transform var(--t-med) var(--ease);
+}
+
+.brand:hover .brand-mark {
+  transform: rotate(-12deg);
 }
 
 .top-note {
@@ -228,8 +239,8 @@ p {
 }
 
 .link:hover {
-  color: var(--accent);
-  text-decoration-color: var(--accent);
+  background: var(--accent);
+  text-decoration-color: var(--text);
 }
 
 .btn {
@@ -254,8 +265,8 @@ p {
 }
 
 .btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--text);
+  background: var(--accent);
 }
 
 .btn:active {
@@ -264,6 +275,7 @@ p {
 
 .btn:disabled,
 .btn[aria-disabled='true'] {
+  background: transparent;
   border-color: var(--rule);
   color: var(--dim);
   cursor: default;
@@ -273,7 +285,7 @@ p {
 .btn-primary {
   min-height: var(--control-h);
   padding: 0 var(--s5);
-  border-color: var(--accent);
+  border: 2px solid var(--text);
   background: var(--accent);
   color: var(--accent-ink);
   font-family: var(--font-display);
@@ -286,7 +298,7 @@ p {
 .btn-primary:hover {
   background: var(--text);
   border-color: var(--text);
-  color: var(--accent-ink);
+  color: var(--accent);
 }
 
 .btn-primary:disabled {
@@ -303,6 +315,7 @@ p {
 }
 
 .btn-wait:hover {
+  background: transparent;
   border-color: var(--rule);
   color: var(--dim);
 }
@@ -346,10 +359,15 @@ p {
   margin-top: var(--s4);
 }
 
+/* The second line sits on a lemon block, like a marker stripe. */
 .hero-title em {
   display: block;
+  width: fit-content;
+  margin: 0.1em 0 0 -0.1em;
+  padding: 0.06em 0.1em 0;
   font-style: normal;
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .lede {
@@ -422,7 +440,7 @@ p {
 .call-input:focus-visible,
 .call-select:focus-visible {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--text);
   box-shadow: var(--ring);
   border-radius: var(--r-md);
 }
@@ -492,8 +510,8 @@ p {
 }
 
 .chip[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--surface);
+  border-color: var(--text);
+  background: var(--accent);
 }
 
 .chip-num {
@@ -648,12 +666,17 @@ p {
 
 .event.on .event-body::before {
   background: var(--accent);
-  border-color: var(--accent);
+  border-color: var(--text);
   box-shadow: var(--ring);
 }
 
 .event.on .event-time {
-  color: var(--accent);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.event.on .event-text {
+  background: var(--accent);
 }
 
 .event-main {
@@ -690,11 +713,11 @@ p {
   font-size: var(--fs-lg);
   line-height: 1.35;
   text-wrap: pretty;
-  transition: color var(--t-fast) var(--ease);
+  transition: background-color var(--t-fast) var(--ease);
 }
 
 .event-main:hover .event-text {
-  color: var(--accent);
+  background: var(--accent);
 }
 
 .txs {
@@ -711,7 +734,7 @@ p {
   min-height: 32px;
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
-  color: var(--accent);
+  color: var(--text);
   text-decoration: underline;
   text-decoration-color: var(--edge);
   text-underline-offset: 3px;
@@ -719,7 +742,8 @@ p {
 }
 
 .tx:hover {
-  text-decoration-color: var(--accent);
+  text-decoration-color: var(--text);
+  text-decoration-thickness: 2px;
 }
 
 .txs .sub {
@@ -825,7 +849,9 @@ p {
 }
 
 .result:hover .result-name {
-  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 .result-line {
@@ -917,12 +943,12 @@ p {
 }
 
 .step.on {
-  color: var(--accent);
+  color: var(--text);
   font-weight: 600;
 }
 
 .step.on::before {
-  border-color: var(--accent);
+  border-color: var(--text);
   animation: pulse 1s ease-in-out infinite;
 }
 
