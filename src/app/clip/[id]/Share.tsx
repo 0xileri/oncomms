@@ -26,13 +26,13 @@ export function Share({ clip, origin }: { clip: ClipData; origin: string }) {
     }
   };
   return (
-    <div className="downloads share">
-      <a className="download" href={post} target="_blank" rel="noreferrer">
+    <>
+      <a className="btn" href={post} target="_blank" rel="noreferrer">
         Share on X
       </a>
-      <button type="button" className="download as-button" onClick={copy}>
-        {copied ? 'Link copied' : 'Copy link'}
+      <button type="button" className="btn" onClick={copy}>
+        <span aria-live="polite">{copied ? 'Link copied' : 'Copy link'}</span>
       </button>
-    </div>
+    </>
   );
 }

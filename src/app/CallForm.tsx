@@ -25,7 +25,7 @@ export function CallForm() {
   const [minutes, setMinutes] = useState(15);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [trending, setTrending] = useState<Trending[]>([]);
+  const [trending, setTrending] = useState<Trending[] | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -34,7 +34,9 @@ export function CallForm() {
       .then((b: { pools?: Trending[] }) => {
         if (live) setTrending(b.pools ?? []);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (live) setTrending([]);
+      });
     return () => {
       live = false;
     };
@@ -65,18 +67,21 @@ export function CallForm() {
   };
 
   return (
-    <section className="call">
-      <h1>Call the match</h1>
-      <p className="sub">Paste a Solana token or pool address. You get a voiced clip of its last minutes of trading, with every line linked to its transaction.</p>
+    <div className="call">
       <form onSubmit={submit} className="call-form">
+        <label className="field-label" htmlFor="call-address">
+          Token mint or pool address
+        </label>
         <input
+          id="call-address"
           className="call-input"
           value={address}
           onChange={(e) => setAddress(e.target.value)}
-          placeholder="Token mint or pool address"
+          placeholder="Paste a Solana address"
           spellCheck={false}
           autoComplete="off"
-          aria-label="Token mint or pool address"
+          autoCapitalize="off"
+          autoCorrect="off"
           required
         />
         <select className="call-select" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} aria-label="Window length">
@@ -86,30 +91,34 @@ export function CallForm() {
             </option>
           ))}
         </select>
-        <button className="call-button" type="submit" disabled={busy}>
+        <button className="btn btn-primary" type="submit" disabled={busy}>
           {busy ? 'Starting…' : 'Call the match'}
         </button>
       </form>
-      {error ? (
-        <p className="call-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {trending.length > 0 ? (
+      <p className="call-status error" role="alert">
+        {error}
+      </p>
+      {trending === null || trending.length > 0 ? (
         <div className="trending">
-          <span className="trending-label">Trending on Solana now</span>
-          {trending.map((p) => (
-            <button key={p.address} type="button" className={`chip${p.address === address ? ' on' : ''}`} onClick={() => setAddress(p.address)}>
-              <strong>{p.name}</strong>
-              <span className={p.change1h >= 0 ? 'up' : 'down'}>
-                {p.change1h >= 0 ? '+' : ''}
-                {p.change1h.toFixed(1)}%
-              </span>
-              <span className="chip-dim">{compactUsd(p.volumeUsd1h)} / 1h</span>
-            </button>
-          ))}
+          <p className="label label-live" id="trending-label">
+            Trending on Solana now
+          </p>
+          <div className="trending-row" role="group" aria-labelledby="trending-label" aria-busy={trending === null}>
+            {trending === null
+              ? [0, 1, 2, 3].map((i) => <span key={i} className="chip chip-ghost" aria-hidden="true" />)
+              : trending.map((p) => (
+                  <button key={p.address} type="button" className="chip" aria-pressed={p.address === address} onClick={() => setAddress(p.address)}>
+                    <strong>{p.name}</strong>
+                    <span className={`chip-num ${p.change1h >= 0 ? 'up' : 'down'}`}>
+                      {p.change1h >= 0 ? '+' : ''}
+                      {p.change1h.toFixed(1)}%
+                    </span>
+                    <span className="chip-num chip-dim">{compactUsd(p.volumeUsd1h)} / 1h</span>
+                  </button>
+                ))}
+          </div>
         </div>
       ) : null}
-    </section>
+    </div>
   );
 }

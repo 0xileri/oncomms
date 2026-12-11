@@ -47,12 +47,13 @@ export function Progress({ id, initial }: { id: string; initial: Status }) {
 
   if (status.stage === 'failed') {
     return (
-      <section className="progress">
-        <h1>No clip this time</h1>
-        <p className="call-error" role="alert">
+      <section className="notice">
+        <p className="label">Full time</p>
+        <h1 className="notice-title">No clip this time</h1>
+        <p className="error" role="alert">
           {status.message}
         </p>
-        <Link className="call-button as-link" href="/">
+        <Link className="btn btn-primary" href="/">
           Try another
         </Link>
       </section>
@@ -61,14 +62,15 @@ export function Progress({ id, initial }: { id: string; initial: Status }) {
 
   const at = STEPS.findIndex(([stage]) => stage === status.stage);
   return (
-    <section className="progress">
-      <h1>Calling the match…</h1>
+    <section className="notice">
+      <p className="label label-live">On air</p>
+      <h1 className="notice-title">Calling the match…</h1>
       <p className="sub">
         {status.message} · {elapsed}s
       </p>
       <ol className="steps">
         {STEPS.map(([stage, label], i) => (
-          <li key={stage} className={i < at ? 'step done' : i === at ? 'step on' : 'step'}>
+          <li key={stage} className={i < at ? 'step done' : i === at ? 'step on' : 'step'} aria-current={i === at ? 'step' : undefined}>
             {label}
           </li>
         ))}

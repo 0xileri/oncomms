@@ -93,7 +93,7 @@ export function SignClip({ id, canSign }: { id: string; canSign: boolean }) {
       <>
         <dt>Called by</dt>
         <dd>
-          <a href={txUrl(author)} target="_blank" rel="noreferrer">
+          <a className="link" href={txUrl(author)} target="_blank" rel="noreferrer">
             {author.wallet}
           </a>
         </dd>
@@ -108,11 +108,11 @@ export function SignClip({ id, canSign }: { id: string; canSign: boolean }) {
         <span className="sign-note">
           Made this clip? Sign its hashes with your wallet and it shows here as called by you. It is one memo transaction; your wallet shows the network fee before you approve.
         </span>
-        <button type="button" className="sign-button" onClick={sign} disabled={busy !== ''}>
+        <button type="button" className="btn" onClick={sign} disabled={busy !== ''}>
           {busy || 'Sign this clip'}
         </button>
         {error ? (
-          <span className="call-error" role="alert">
+          <span className="error" role="alert">
             {error}
           </span>
         ) : null}

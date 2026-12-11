@@ -43,21 +43,21 @@ export function Downloads({ id }: { id: string }) {
   if (!status) return null;
   const { video } = status;
   if (video.portrait === 'failed' && video.landscape === 'failed') {
-    return <p className="sub">Video files are not available for this clip. It plays in full above.</p>;
+    return <p className="sub actions-note">Video files are not available for this clip. It plays in full above.</p>;
   }
   return (
-    <div className="downloads">
+    <>
       {FORMATS.map(([format, label]) =>
         video[format] === 'ready' ? (
-          <a key={format} className="download" href={`/api/clips/${id}/video?format=${format}&download=1`}>
+          <a key={format} className="btn" href={`/api/clips/${id}/video?format=${format}&download=1`}>
             Download MP4 · {label}
           </a>
         ) : video[format] === 'pending' ? (
-          <span key={format} className="download waiting">
+          <span key={format} className="btn btn-wait" role="status">
             Rendering MP4 · {label}…
           </span>
         ) : null,
       )}
-    </div>
+    </>
   );
 }

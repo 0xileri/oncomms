@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { currentStatus } from '../../../server/pipeline';
 import { getClip } from '../../../server/store';
+import { SiteFooter, SiteHeader } from '../../Chrome';
 import { ClipView } from './ClipView';
 import { Progress } from './Progress';
 
@@ -32,22 +32,16 @@ export default async function ClipPage({
   const status = clip ? null : await currentStatus(id);
   if (!clip && !status) notFound();
   return (
-    <main className="wrap">
-      <header className="top">
-        <Link className="brand" href="/">
-          ON COMMS
-        </Link>
-        <span className="tagline">Every token has a match. On Comms calls it.</span>
-      </header>
-      {clip ? (
-        <ClipView clip={clip} startAt={startAt} />
-      ) : (
-        <Progress id={id} initial={{ stage: status!.stage, message: status!.message, createdAt: status!.createdAt }} />
-      )}
-      <footer className="foot">
-        <span>Every line is a real onchain event. Click one to open its transaction.</span>
-        <span>Data by CoinGecko API</span>
-      </footer>
-    </main>
+    <>
+      <SiteHeader />
+      <main id="main" className="wrap">
+        {clip ? (
+          <ClipView clip={clip} startAt={startAt} />
+        ) : (
+          <Progress id={id} initial={{ stage: status!.stage, message: status!.message, createdAt: status!.createdAt }} />
+        )}
+      </main>
+      <SiteFooter />
+    </>
   );
 }

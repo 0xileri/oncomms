@@ -16,7 +16,17 @@ function short(sig: string): string {
   return sig.slice(0, 6) + '…' + sig.slice(-4);
 }
 
-export function ClipView({ clip, startAt = 0 }: { clip: ClipData; startAt?: number }) {
+/** Whether an event went the buyers' way, the sellers' way, or neither. */
+function tone(type: string): string {
+  if (/buy|high|comeback|liquidity_add|lp_burn/.test(type)) return ' buy';
+  if (/sell|low|liquidity_remove/.test(type)) return ' sell';
+  return '';
+}
+
+/** A clip: the player, its commentary line by line, and its match report. `embedded` is for the home page, where it sits under a heading. */
+export function ClipView({ clip, startAt = 0, embedded = false }: { clip: ClipData; startAt?: number; embedded?: boolean }) {
+  const Title = embedded ? 'h3' : 'h1';
+  const Part = embedded ? 'h4' : 'h2';
   const player = useRef<PlayerRef>(null);
   const [time, setTime] = useState(startAt);
   const [origin, setOrigin] = useState('https://oncomms.up.railway.app');
@@ -67,6 +77,7 @@ export function ClipView({ clip, startAt = 0 }: { clip: ClipData; startAt?: numb
 
   return (
     <div className="clip">
+      <div className="clip-stage">
       <div className="player">
         <Player
           ref={player}
@@ -82,67 +93,86 @@ export function ClipView({ clip, startAt = 0 }: { clip: ClipData; startAt?: numb
           clickToPlay
           renderPoster={startAt > 0 ? undefined : renderPoster}
           showPosterWhenUnplayed={startAt <= 0}
+          // The player focuses its play button when this is on. On the home page that
+          // would start the tab order below the call form, so it is off there.
+          spaceKeyToPlayOrPause={!embedded}
           acknowledgeRemotionLicense
         />
       </div>
+      </div>
       <div>
-        <h1>{clip.token.symbol}</h1>
-        <p className="sub">
-          {clip.pool.name} on {clip.pool.dex} · {new Date(clip.window.from * 1000).toISOString().slice(0, 10)} {utc(clip.window.from)} to{' '}
-          {utc(clip.window.to)} UTC
-        </p>
-        <p className="sub">
-          Pool{' '}
-          <a href={`https://solscan.io/account/${clip.pool.address}`} target="_blank" rel="noreferrer">
-            {clip.pool.address}
-          </a>
-        </p>
+        <Title className="fixture-name">{clip.token.symbol}</Title>
+        <div className="fixture-meta">
+          <p className="sub">
+            {clip.pool.name} on {clip.pool.dex} · {new Date(clip.window.from * 1000).toISOString().slice(0, 10)}, {utc(clip.window.from)} to {utc(clip.window.to)} UTC
+          </p>
+          <p className="sub mono">
+            Pool{' '}
+            <a className="link" href={`https://solscan.io/account/${clip.pool.address}`} target="_blank" rel="noreferrer">
+              {clip.pool.address}
+            </a>
+          </p>
+        </div>
 
-        <h2>Take it with you</h2>
-        <Downloads id={clip.id} />
-        <Share clip={clip} origin={origin} />
+        <div className="actions" role="group" aria-label="Share or download this clip">
+          <Share clip={clip} origin={origin} />
+          <Downloads id={clip.id} />
+        </div>
 
-        <h2>The commentary, line by line</h2>
-        <ol className="lines">
-          {clip.lines.map((l, i) => (
-            <li key={l.eventId} className={`line${i === active ? ' on' : ''}`} onClick={() => seek(l.start)}>
-              <div className="line-head">
-                <span>{l.type.replace(/_/g, ' ').toUpperCase()}</span>
-                <span>{utc(l.ts)} UTC</span>
-              </div>
-              <p className="line-text">{l.caption}</p>
-              <div className="txs">
-                {l.sigs.length === 0 ? <span className="sub">Counted across every trade in the window</span> : null}
-                {l.sigs.map((s) => (
-                  <a key={s} href={`https://solscan.io/tx/${s}`} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
-                    tx {short(s)}
-                  </a>
-                ))}
-              </div>
-            </li>
-          ))}
-        </ol>
+        <section className="clip-part">
+          <Part className="label">The commentary, line by line</Part>
+          <ol className="timeline">
+            {clip.lines.map((l, i) => (
+              <li key={l.eventId} className={`event${tone(l.type)}${i === active ? ' on' : ''}`} aria-current={i === active ? 'true' : undefined}>
+                <span className="event-time">{utc(l.ts)}</span>
+                <div className="event-body">
+                  <button type="button" className="event-main" onClick={() => seek(l.start)} title="Play from this line">
+                    <span className="event-type">{l.type.replace(/_/g, ' ').toUpperCase()}</span>
+                    <span className="event-text">{l.caption}</span>
+                  </button>
+                  <div className="txs">
+                    {l.sigs.length === 0 ? <span className="sub">Counted across every trade in the window</span> : null}
+                    {l.sigs.map((s) => (
+                      <a key={s} className="tx" href={`https://solscan.io/tx/${s}`} target="_blank" rel="noreferrer" aria-label={`Transaction ${short(s)} on Solscan`}>
+                        tx {short(s)}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
 
-        <h2>Match report</h2>
-        <dl className="report">
-          <dt>Trade record hash (SHA-256)</dt>
-          <dd>{clip.hashes.record}</dd>
-          <dt>Event list hash (SHA-256)</dt>
-          <dd>{clip.hashes.events}</dd>
-          <dt>Onchain</dt>
-          <dd>
-            {clip.report ? (
-              <a href={`https://solscan.io/tx/${clip.report.signature}${clip.report.cluster === 'devnet' ? '?cluster=devnet' : ''}`} target="_blank" rel="noreferrer">
-                Memo transaction on Solana {clip.report.cluster === 'devnet' ? 'devnet' : 'mainnet'}, signed by {clip.report.wallet}
-              </a>
-            ) : (
-              'Not written to Solana yet'
-            )}
-          </dd>
-          <SignClip id={clip.id} canSign={clip.report !== undefined} />
-          <dt>Check it yourself</dt>
-          <dd>npm run verify -- {origin}/clip/{clip.id}</dd>
-        </dl>
+        <section className="clip-part">
+          <Part className="label">Match report</Part>
+          <dl className="report">
+            <dt>Trade record hash (SHA-256)</dt>
+            <dd>{clip.hashes.record}</dd>
+            <dt>Event list hash (SHA-256)</dt>
+            <dd>{clip.hashes.events}</dd>
+            <dt>Onchain</dt>
+            <dd>
+              {clip.report ? (
+                <a
+                  className="link"
+                  href={`https://solscan.io/tx/${clip.report.signature}${clip.report.cluster === 'devnet' ? '?cluster=devnet' : ''}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Memo transaction on Solana {clip.report.cluster === 'devnet' ? 'devnet' : 'mainnet'}, signed by {clip.report.wallet}
+                </a>
+              ) : (
+                'Not written to Solana yet'
+              )}
+            </dd>
+            <SignClip id={clip.id} canSign={clip.report !== undefined} />
+            <dt>Check it yourself</dt>
+            <dd>
+              npm run verify -- {origin}/clip/{clip.id}
+            </dd>
+          </dl>
+        </section>
       </div>
     </div>
   );
