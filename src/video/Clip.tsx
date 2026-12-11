@@ -5,15 +5,85 @@ import { BODY_FONT as BODY, DISPLAY_FONT as FONT } from './fonts';
 
 export const FPS = 30;
 
+// Same palette as the site (src/app/globals.css): beige paper, ink, lemon as a fill behind ink.
 const C = {
-  bg: '#06110d',
-  panel: '#0c1d17',
-  line: '#1c3a2f',
-  text: '#f2f5ee',
-  dim: '#8fa69a',
-  accent: '#c8ff3e',
-  buy: '#3ddc84',
-  sell: '#ff5d62',
+  bg: '#f3ead8',
+  panel: '#fbf6ea',
+  line: '#dccfb4',
+  text: '#1d1a12',
+  dim: '#6b5f45',
+  accent: '#f6de2a',
+  buy: '#17693b',
+  sell: '#b3261e',
+};
+
+const TAU = Math.PI * 2;
+
+/** Soft colour fields that drift behind everything. Each one moves on its own slow loop. */
+const FIELDS = [
+  { color: 'rgba(246, 222, 42, 0.5)', size: 1.5, x: 0.18, y: 0.16, dx: 0.1, dy: 0.05, hz: 0.07, phase: 0 },
+  { color: 'rgba(255, 255, 255, 0.65)', size: 1.2, x: 0.88, y: 0.5, dx: 0.07, dy: 0.09, hz: 0.05, phase: 2.1 },
+  { color: 'rgba(236, 160, 84, 0.26)', size: 1.4, x: 0.3, y: 0.92, dx: 0.11, dy: 0.04, hz: 0.04, phase: 4 },
+];
+
+/** The moving backdrop: drifting colour, sliding pitch stripes, and a centre circle that sends out slow ripples. */
+const Ambient: React.FC<{ t: number; width: number; height: number; u: number }> = ({ t, width, height, u }) => {
+  const m = Math.min(width, height);
+  const cx = width / 2;
+  const cy = height > width ? height * 0.74 : height * 0.5;
+  const ring = m * 0.34;
+  return (
+    <AbsoluteFill style={{ overflow: 'hidden' }}>
+      {FIELDS.map((f, i) => {
+        const size = f.size * m;
+        const fx = (f.x + f.dx * Math.sin(TAU * f.hz * t + f.phase)) * width;
+        const fy = (f.y + f.dy * Math.cos(TAU * f.hz * 0.8 * t + f.phase)) * height;
+        return (
+          <div
+            key={i}
+            style={{
+              position: 'absolute',
+              left: fx - size / 2,
+              top: fy - size / 2,
+              width: size,
+              height: size,
+              backgroundImage: `radial-gradient(circle, ${f.color} 0%, transparent 68%)`,
+            }}
+          />
+        );
+      })}
+      <AbsoluteFill
+        style={{
+          backgroundImage: `repeating-linear-gradient(90deg, rgba(60,45,10,0.035) 0, rgba(60,45,10,0.035) ${120 * u}px, transparent ${120 * u}px, transparent ${240 * u}px)`,
+          backgroundPositionX: (t * 5 * u) % (240 * u),
+        }}
+      />
+      <svg width={width} height={height} style={{ position: 'absolute', inset: 0 }}>
+        <circle cx={cx} cy={cy} r={ring * (1 + 0.025 * Math.sin(TAU * 0.1 * t))} fill="none" stroke={C.text} strokeOpacity={0.08} strokeWidth={3 * u} />
+        {[0, 1, 2].map((k) => {
+          const life = (t / 9 + k / 3) % 1;
+          return (
+            <circle key={k} cx={cx} cy={cy} r={ring * (1 + life * 1.6)} fill="none" stroke={C.text} strokeOpacity={0.07 * (1 - life)} strokeWidth={2 * u} />
+          );
+        })}
+      </svg>
+    </AbsoluteFill>
+  );
+};
+
+/** The brand mark, with its sound bars breathing. */
+const Mark: React.FC<{ t: number; size: number }> = ({ t, size }) => {
+  const bars = [5, 12, 19, 10, 4];
+  return (
+    <svg width={size} height={size} viewBox="0 0 36 36">
+      <circle cx={18} cy={18} r={16} fill={C.accent} stroke={C.text} strokeWidth={2.5} />
+      {bars.map((h, i) => {
+        const len = h * (0.72 + 0.28 * Math.sin(TAU * 0.45 * t + i * 1.3));
+        const bx = 9.5 + i * 4.25;
+        return <line key={i} x1={bx} x2={bx} y1={18 - len / 2} y2={18 + len / 2} stroke={C.text} strokeWidth={2.6} strokeLinecap="round" />;
+      })}
+    </svg>
+  );
 };
 
 const LABEL: Record<string, string> = {
@@ -102,30 +172,14 @@ export const Clip: React.FC<ClipProps> = ({ clip }) => {
     <AbsoluteFill style={{ backgroundColor: C.bg, color: C.text, fontFamily: BODY }}>
       {clip.audio ? <Audio src={clip.audio} /> : null}
 
-      {/* Pitch stripes */}
-      <AbsoluteFill
-        style={{
-          backgroundImage: `repeating-linear-gradient(90deg, rgba(255,255,255,0.018) 0, rgba(255,255,255,0.018) ${120 * u}px, transparent ${120 * u}px, transparent ${240 * u}px)`,
-        }}
-      />
+      <Ambient t={t} width={width} height={height} u={u} />
 
       <div style={{ position: 'absolute', inset: 0, padding: pad, display: 'flex', flexDirection: 'column', opacity: fadeOut }}>
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 * u }}>
-            <div
-              style={{
-                fontFamily: FONT,
-                fontSize: 34 * u,
-                letterSpacing: 2 * u,
-                background: C.accent,
-                color: C.bg,
-                padding: `${6 * u}px ${16 * u}px`,
-                borderRadius: 8 * u,
-              }}
-            >
-              ON COMMS
-            </div>
+            <Mark t={t} size={52 * u} />
+            <div style={{ fontFamily: FONT, fontSize: 34 * u, letterSpacing: 2 * u, marginLeft: -4 * u }}>ON COMMS</div>
             <div style={{ fontSize: 22 * u, color: C.dim, letterSpacing: 3 * u }}>MATCH REPLAY</div>
           </div>
           <div style={{ fontFamily: FONT, fontSize: 30 * u, fontVariantNumeric: 'tabular-nums' }}>
@@ -186,7 +240,7 @@ export const Clip: React.FC<ClipProps> = ({ clip }) => {
               );
             })}
             {/* Playhead */}
-            <line x1={x(now)} x2={x(now)} y1={0} y2={chartH} stroke={C.accent} strokeWidth={2 * u} strokeDasharray={`${8 * u} ${8 * u}`} opacity={0.7} />
+            <line x1={x(now)} x2={x(now)} y1={0} y2={chartH} stroke={C.text} strokeWidth={2 * u} strokeDasharray={`${8 * u} ${8 * u}`} opacity={0.5} />
             {/* Event markers */}
             {shown.map((l, i) => {
               const mx = Math.min(chartW - 12 * u, Math.max(12 * u, x(l.ts)));
@@ -197,7 +251,7 @@ export const Clip: React.FC<ClipProps> = ({ clip }) => {
               const anchor = mx > chartW * 0.75 ? 'end' : mx < chartW * 0.25 ? 'start' : 'middle';
               return (
                 <g key={l.eventId} opacity={isCurrent ? 1 : 0.55}>
-                  <circle cx={mx} cy={my} r={(isCurrent ? 15 : 9) * u * pop} fill={isCurrent ? C.accent : C.text} stroke={C.bg} strokeWidth={3 * u} />
+                  <circle cx={mx} cy={my} r={(isCurrent ? 15 : 9) * u * pop} fill={isCurrent ? C.accent : C.text} stroke={isCurrent ? C.text : C.panel} strokeWidth={3 * u} />
                   {isCurrent ? (
                     <text
                       x={mx}
@@ -205,7 +259,11 @@ export const Clip: React.FC<ClipProps> = ({ clip }) => {
                       textAnchor={anchor}
                       fontFamily={FONT}
                       fontSize={24 * u}
-                      fill={C.accent}
+                      fill={C.text}
+                      stroke={C.panel}
+                      strokeWidth={8 * u}
+                      strokeLinejoin="round"
+                      paintOrder="stroke"
                       opacity={pop}
                     >
                       {LABEL[l.type] ?? ''}
@@ -229,13 +287,27 @@ export const Clip: React.FC<ClipProps> = ({ clip }) => {
                 fontSize: (shout ? 62 : 52) * u * (portrait ? 1 : 0.8),
                 lineHeight: 1.18,
                 textAlign: 'center',
-                color: shout ? C.accent : C.text,
+                color: C.text,
                 opacity: captionIn,
                 transform: `translateY(${(1 - captionIn) * 30 * u}px) scale(${shout ? 0.96 + 0.04 * captionIn : 1})`,
                 textWrap: 'balance' as never,
               }}
             >
-              {current.caption}
+              {shout ? (
+                // A shouted line sits on lemon, the way the site highlights the line being played.
+                <span
+                  style={{
+                    background: C.accent,
+                    padding: `${2 * u}px ${12 * u}px`,
+                    boxDecorationBreak: 'clone',
+                    WebkitBoxDecorationBreak: 'clone',
+                  }}
+                >
+                  {current.caption}
+                </span>
+              ) : (
+                current.caption
+              )}
             </div>
           ) : null}
         </div>

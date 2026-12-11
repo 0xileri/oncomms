@@ -3,7 +3,7 @@
  * Every value used by a page comes from the tokens below.
  * The page is beige paper with lemon as the one accent. Lemon is only ever a fill behind ink,
  * never a text colour, because it cannot reach AA contrast on beige.
- * The rendered video (src/video/Clip.tsx) keeps its own dark pitch palette and sits on the page like a screen.
+ * The rendered video (src/video/Clip.tsx) uses the same palette.
  */
 
 :root {
@@ -555,7 +555,7 @@ p {
   border: 1px solid var(--rule);
   border-radius: var(--r-lg);
   overflow: hidden;
-  background: #000;
+  background: var(--bg);
   box-shadow: var(--lift);
 }
 
