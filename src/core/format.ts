@@ -23,9 +23,9 @@ export function describe(e: MatchEvent, symbol: string): string {
     case 'dominant_wallet':
       return `One wallet (${short(d.wallet)}) made ${d.trades} of ${d.totalTrades} trades (${d.sharePct}%): ${d.buys} buys, ${d.sells} sells, ${usd(d.usd)}`;
     case 'big_buy':
-      return `Big buy: ${usd(d.usd)} by ${short(d.wallet)}${d.aboveP99 ? ` (p99 is ${usd(d.thresholdUsd)})` : ''}`;
+      return `Big buy: ${usd(d.usd)} by ${short(d.wallet)}${d.aboveP99 ? ` (the bar is ${usd(d.thresholdUsd)})` : ''}`;
     case 'big_sell':
-      return `Big sell: ${usd(d.usd)} by ${short(d.wallet)}${d.aboveP99 ? ` (p99 is ${usd(d.thresholdUsd)})` : ''}`;
+      return `Big sell: ${usd(d.usd)} by ${short(d.wallet)}${d.aboveP99 ? ` (the bar is ${usd(d.thresholdUsd)})` : ''}`;
     case 'new_high':
       return `New high: $${d.priceUsd}, ${d.pctFromKickoff}% above kick-off`;
     case 'new_low':
@@ -41,7 +41,7 @@ export function describe(e: MatchEvent, symbol: string): string {
     case 'liquidity_remove':
       return `Liquidity removed: ${usd(d.usd)} by ${short(d.wallet)} [${d.source}]`;
     case 'lp_burn':
-      return `LP burned: ${d.lpTokens.toLocaleString('en-US')} LP tokens${d.sharePct !== undefined ? ` (${d.sharePct}% of all)` : ''} by ${short(d.wallet)}, nothing withdrawn [${d.source}]`;
+      return `LP burned: ${d.lpTokens.toLocaleString('en-US', { maximumSignificantDigits: 6, maximumFractionDigits: 20 })} LP tokens${d.sharePct !== undefined ? ` (${d.sharePct}% of all)` : ''} by ${short(d.wallet)}, nothing withdrawn [${d.source}]`;
     case 'comeback':
       return `Comeback: up ${d.pctFromLow}% from the low in ${d.seconds}s`;
     case 'quiet':

@@ -3,20 +3,34 @@ import { notFound } from 'next/navigation';
 import { currentStatus } from '../../../server/pipeline';
 import { getClip } from '../../../server/store';
 import { SiteFooter, SiteHeader } from '../../Chrome';
+import { clipFacts } from '../../clip-facts';
+import { siteHost } from '../../../video/layout';
+import { SITE_URL, loudestLine, repoLink, shownName } from '../../site';
 import { ClipView } from './ClipView';
 import { Progress } from './Progress';
 
 export const dynamic = 'force-dynamic';
 
-/** Title and description for link previews: the token and the clip's biggest line. */
+/**
+ * Title and description for link previews: the token and the clip's biggest line.
+ * The preview picture is drawn by opengraph-image.tsx next to this file.
+ */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const clip = await getClip((await params).id);
-  if (!clip) return { title: 'On Comms' };
-  const caps = (x: string): number => x.replace(/[^A-Z]/g, '').length;
-  const loudest = [...clip.lines].sort((a, b) => caps(b.caption) - caps(a.caption))[0];
-  const title = `$${clip.token.symbol} on comms`;
+  const { id } = await params;
+  const clip = await getClip(id);
+  // A clip still being made, or no clip at all: nothing for a search engine to keep.
+  if (!clip) return { title: 'On Comms', robots: { index: false } };
+  const loudest = loudestLine(clip.lines);
+  const title = `$${shownName(clip.token.symbol)} on comms`;
   const description = `${loudest ? `"${loudest.caption}" ` : ''}Football-style commentary where every line is a real onchain trade. Data by CoinGecko API.`;
-  return { title, description, openGraph: { title, description, siteName: 'On Comms' }, twitter: { card: 'summary', title, description } };
+  const url = `/clip/${clip.id}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { type: 'website', url, title, description, siteName: 'On Comms' },
+    twitter: { card: 'summary_large_image', title, description },
+  };
 }
 
 export default async function ClipPage({
@@ -36,9 +50,9 @@ export default async function ClipPage({
       <SiteHeader />
       <main id="main" className="wrap">
         {clip ? (
-          <ClipView clip={clip} startAt={startAt} />
+          <ClipView clip={clip} facts={await clipFacts(id)} startAt={startAt} site={siteHost(SITE_URL)} origin={SITE_URL} repo={repoLink({ REPO_PUBLIC: process.env.REPO_PUBLIC })} />
         ) : (
-          <Progress id={id} initial={{ stage: status!.stage, message: status!.message, createdAt: status!.createdAt }} />
+          <Progress id={id} initial={{ stage: status!.stage, message: status!.message, createdAt: status!.createdAt, input: status!.input }} />
         )}
       </main>
       <SiteFooter />

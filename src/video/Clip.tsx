@@ -1,7 +1,8 @@
 import React from 'react';
-import { AbsoluteFill, Audio, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Audio, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { windowTimeAt, type ClipData, type ClipLine } from '../core/clip-types';
 import { BODY_FONT as BODY, DISPLAY_FONT as FONT } from './fonts';
+import { CAPTION_LINE_HEIGHT, SITE, dataCredit, fitCaption, fitLine, layout, placeLabel, textWidth } from './layout';
 
 export const FPS = 30;
 
@@ -19,35 +20,41 @@ const C = {
 
 const TAU = Math.PI * 2;
 
-/** Soft colour fields that drift behind everything. Each one moves on its own slow loop. */
+/** The backdrop is redrawn on every third frame only, so most frames repeat the one before and compress to almost nothing. */
+const AMBIENT_STEP = 3;
+
+/** Two wide, soft colour fields that drift slowly behind everything. */
 const FIELDS = [
-  { color: 'rgba(246, 222, 42, 0.5)', size: 1.5, x: 0.18, y: 0.16, dx: 0.1, dy: 0.05, hz: 0.07, phase: 0 },
-  { color: 'rgba(255, 255, 255, 0.65)', size: 1.2, x: 0.88, y: 0.5, dx: 0.07, dy: 0.09, hz: 0.05, phase: 2.1 },
-  { color: 'rgba(236, 160, 84, 0.26)', size: 1.4, x: 0.3, y: 0.92, dx: 0.11, dy: 0.04, hz: 0.04, phase: 4 },
+  { color: 'rgba(246, 222, 42, 0.42)', size: 2, x: 0.2, y: 0.18, dx: 0.05, dy: 0.03, hz: 0.03, phase: 0 },
+  { color: 'rgba(255, 255, 255, 0.6)', size: 1.8, x: 0.85, y: 0.62, dx: 0.04, dy: 0.05, hz: 0.024, phase: 2.1 },
 ];
 
-/** The moving backdrop: drifting colour, sliding pitch stripes, and a centre circle that sends out slow ripples. */
+/** The moving backdrop: drifting colour over still pitch stripes, and a centre circle that sends out one slow ripple. */
 const Ambient: React.FC<{ t: number; width: number; height: number; u: number }> = ({ t, width, height, u }) => {
   const m = Math.min(width, height);
   const cx = width / 2;
   const cy = height > width ? height * 0.74 : height * 0.5;
   const ring = m * 0.34;
+  const life = (t / 12) % 1;
   return (
     <AbsoluteFill style={{ overflow: 'hidden' }}>
       {FIELDS.map((f, i) => {
         const size = f.size * m;
-        const fx = (f.x + f.dx * Math.sin(TAU * f.hz * t + f.phase)) * width;
-        const fy = (f.y + f.dy * Math.cos(TAU * f.hz * 0.8 * t + f.phase)) * height;
+        // Whole pixels, and moved with a transform so the browser paints each field once.
+        const dx = Math.round(f.dx * Math.sin(TAU * f.hz * t + f.phase) * width);
+        const dy = Math.round(f.dy * Math.cos(TAU * f.hz * 0.8 * t + f.phase) * height);
         return (
           <div
             key={i}
             style={{
               position: 'absolute',
-              left: fx - size / 2,
-              top: fy - size / 2,
+              left: f.x * width - size / 2,
+              top: f.y * height - size / 2,
               width: size,
               height: size,
               backgroundImage: `radial-gradient(circle, ${f.color} 0%, transparent 68%)`,
+              transform: `translate3d(${dx}px, ${dy}px, 0)`,
+              willChange: 'transform',
             }}
           />
         );
@@ -55,17 +62,11 @@ const Ambient: React.FC<{ t: number; width: number; height: number; u: number }>
       <AbsoluteFill
         style={{
           backgroundImage: `repeating-linear-gradient(90deg, rgba(60,45,10,0.035) 0, rgba(60,45,10,0.035) ${120 * u}px, transparent ${120 * u}px, transparent ${240 * u}px)`,
-          backgroundPositionX: (t * 5 * u) % (240 * u),
         }}
       />
       <svg width={width} height={height} style={{ position: 'absolute', inset: 0 }}>
-        <circle cx={cx} cy={cy} r={ring * (1 + 0.025 * Math.sin(TAU * 0.1 * t))} fill="none" stroke={C.text} strokeOpacity={0.08} strokeWidth={3 * u} />
-        {[0, 1, 2].map((k) => {
-          const life = (t / 9 + k / 3) % 1;
-          return (
-            <circle key={k} cx={cx} cy={cy} r={ring * (1 + life * 1.6)} fill="none" stroke={C.text} strokeOpacity={0.07 * (1 - life)} strokeWidth={2 * u} />
-          );
-        })}
+        <circle cx={cx} cy={cy} r={ring} fill="none" stroke={C.text} strokeOpacity={0.08} strokeWidth={3 * u} />
+        <circle cx={cx} cy={cy} r={ring * (1 + life * 1.4)} fill="none" stroke={C.text} strokeOpacity={0.07 * (1 - life)} strokeWidth={2 * u} />
       </svg>
     </AbsoluteFill>
   );
@@ -117,15 +118,17 @@ function isShout(caption: string): boolean {
 
 export interface ClipProps {
   clip: ClipData;
+  /** Host name printed with the clip id. Defaults to the On Comms site. */
+  site?: string;
   [key: string]: unknown;
 }
 
-export const Clip: React.FC<ClipProps> = ({ clip }) => {
+export const Clip: React.FC<ClipProps> = ({ clip, site }) => {
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
   const t = frame / fps;
-  const portrait = height > width;
-  const u = Math.min(width, height) / 1080; // layout unit
+  const L = layout(width, height);
+  const { u, portrait, pad, innerW } = L;
 
   const now = windowTimeAt(clip, t);
   const { from, to } = clip.window;
@@ -142,180 +145,269 @@ export const Clip: React.FC<ClipProps> = ({ clip }) => {
   const lastIndex = Math.min(clip.bars.length - 1, Math.max(0, Math.ceil(reveal) - 1));
   const live = clip.bars[lastIndex];
 
-  // Chart geometry.
-  const pad = 56 * u;
-  const chartW = width - pad * 2;
-  const chartH = portrait ? height * 0.4 : height * 0.5;
+  // Chart geometry. The plot is the inside of the chart box, so nothing drawn in it meets the border.
+  const plotW = innerW - L.chartBorder * 2;
+  const plotH = L.chart - L.chartBorder * 2;
   const lo = Math.min(...clip.bars.map((b) => b.l));
   const hi = Math.max(...clip.bars.map((b) => b.h));
   const range = hi - lo || hi || 1;
   const yMin = lo - range * 0.1;
   const yMax = hi + range * 0.12;
-  const x = (ts: number): number => ((ts - from) / span) * chartW;
-  const y = (p: number): number => chartH - ((p - yMin) / (yMax - yMin)) * chartH;
-  const barW = Math.max(2, (chartW / clip.bars.length) * 0.62);
+  const x = (ts: number): number => ((ts - from) / span) * plotW;
+  const y = (p: number): number => plotH - ((p - yMin) / (yMax - yMin)) * plotH;
+  const barW = Math.max(2, (plotW / clip.bars.length) * 0.62);
+  // Up candles are drawn hollow and down candles solid, so they differ by more than colour.
+  const outline = Math.min(2.5 * u, barW / 3);
 
   const buyers = live?.buyers ?? 0;
   const sellers = live?.sellers ?? 0;
   const buyShare = buyers + sellers > 0 ? buyers / (buyers + sellers) : 0.5;
 
-  const captionIn = current
-    ? spring({ frame: frame - Math.round(current.start * fps), fps, config: { damping: 18, stiffness: 160 } })
-    : 0;
+  // A line that starts with the clip is fully in from the first frame, so the video never opens empty.
+  const enter = (l: ClipLine, damping: number, stiffness: number): number => {
+    const since = frame - Math.round(l.start * fps);
+    return Math.round(l.start * fps) <= 0 ? 1 : spring({ frame: since, fps, config: { damping, stiffness } });
+  };
+  const captionIn = current ? enter(current, 18, 160) : 1;
   const shout = current ? isShout(current.caption) : false;
-  const fadeOut = interpolate(t, [clip.durationSeconds - 0.5, clip.durationSeconds], [1, 0.0], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
+  // Before the first line there is no caption yet: say which match this is.
+  const captionText = current
+    ? current.caption
+    : `${new Date(from * 1000).toISOString().slice(0, 10)}, ${clock(from).slice(0, 5)} to ${clock(to).slice(0, 5)} UTC`;
+  const captionPad = 10 * u;
+  const captionW = innerW - captionPad * 2 - (shout ? 24 * u : 0);
+  const captionSize = fitCaption(captionText, captionW, L.caption, (shout ? 62 : 52) * u * (portrait ? 1 : 0.8));
+
+  // Top rows.
+  const fixtureW = portrait ? innerW : innerW * 0.46;
+  const symbolSize = fitLine(clip.token.symbol, fixtureW * 0.72, 84 * u);
+  const fixture = (
+    <div style={{ width: fixtureW, height: L.fixture, display: 'flex', alignItems: 'baseline', gap: 18 * u, overflow: 'hidden', flexShrink: 0 }}>
+      <div style={{ fontFamily: FONT, fontSize: symbolSize, lineHeight: `${L.fixture}px`, whiteSpace: 'nowrap', flexShrink: 0 }}>{clip.token.symbol}</div>
+      <div style={{ fontSize: 30 * u, color: C.dim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>
+        v {clip.counterSymbol} · {clip.pool.dex}
+      </div>
+    </div>
+  );
+  const scoreboard = (
+    <div style={{ height: L.scoreboard, flex: portrait ? undefined : 1, flexShrink: portrait ? 0 : undefined, minWidth: 0, overflow: 'hidden' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontFamily: FONT, fontSize: 32 * u, lineHeight: `${42 * u}px`, whiteSpace: 'nowrap' }}>
+        <div style={{ color: C.buy }}>
+          {buyers.toLocaleString('en-US')} <span style={{ fontSize: L.small, color: C.dim }}>BUYERS</span>
+        </div>
+        <div style={{ color: C.sell }}>
+          <span style={{ fontSize: L.small, color: C.dim }}>SELLERS</span> {sellers.toLocaleString('en-US')}
+        </div>
+      </div>
+      {/* Buyers fill from the left in solid green; sellers are striped, with a gap where the two meet. */}
+      <div style={{ marginTop: 10 * u, height: 20 * u, borderRadius: 10 * u, display: 'flex', gap: 5 * u, overflow: 'hidden' }}>
+        <div style={{ width: `${buyShare * 100}%`, height: '100%', background: C.buy, flexShrink: 0 }} />
+        <div
+          style={{
+            flex: 1,
+            height: '100%',
+            backgroundImage: `repeating-linear-gradient(135deg, ${C.sell} 0, ${C.sell} ${7 * u}px, ${C.panel} ${7 * u}px, ${C.panel} ${11 * u}px)`,
+          }}
+        />
+      </div>
+    </div>
+  );
+
+  // Notes under the chart: what the clip is, where to check it, and where the data came from.
+  const claim = 'Every line is a real onchain event';
+  const credit = dataCredit(clip.source);
+  const address = `${site ?? SITE}/clip/${clip.id}`;
+  const noteGap = 30 * u;
+  const note: React.CSSProperties = { height: L.noteRow, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: noteGap, whiteSpace: 'nowrap', color: C.dim };
+  const creditStyle: React.CSSProperties = { color: C.text, fontWeight: 600, flexShrink: 0 };
+  const notes = portrait ? (
+    <>
+      <div style={{ ...note, fontSize: fitLine(`${claim}${credit}`, innerW - noteGap, L.small, false) }}>
+        <div>{claim}</div>
+        <div style={creditStyle}>{credit}</div>
+      </div>
+      <div style={{ ...note, fontSize: fitLine(address, innerW, L.small, false) }}>
+        <div style={{ color: C.text }}>{address}</div>
+      </div>
+    </>
+  ) : (
+    <div style={{ ...note, fontSize: fitLine(`${claim} · ${address}${credit}`, innerW - noteGap, L.small, false) }}>
+      <div>
+        {claim} · <span style={{ color: C.text }}>{address}</span>
+      </div>
+      <div style={creditStyle}>{credit}</div>
+    </div>
+  );
+
+  // Event markers and the label of the one being called.
+  const markerEdge = 20 * u;
+  const labelSize = 30 * u;
+  const candlesBetween = (x0: number, x1: number) =>
+    clip.bars.filter((b) => {
+      const cx = x(b.t + clip.barSeconds / 2);
+      return cx >= x0 - barW && cx <= x1 + barW;
+    });
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.bg, color: C.text, fontFamily: BODY }}>
       {clip.audio ? <Audio src={clip.audio} /> : null}
 
-      <Ambient t={t} width={width} height={height} u={u} />
+      <Ambient t={(Math.floor(frame / AMBIENT_STEP) * AMBIENT_STEP) / fps} width={width} height={height} u={u} />
 
-      <div style={{ position: 'absolute', inset: 0, padding: pad, display: 'flex', flexDirection: 'column', opacity: fadeOut }}>
+      <div style={{ position: 'absolute', inset: 0, padding: `${pad}px ${pad}px ${L.bottom}px`, display: 'flex', flexDirection: 'column' }}>
         {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ height: L.header, flexShrink: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', whiteSpace: 'nowrap' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 * u }}>
             <Mark t={t} size={52 * u} />
             <div style={{ fontFamily: FONT, fontSize: 34 * u, letterSpacing: 2 * u, marginLeft: -4 * u }}>ON COMMS</div>
-            <div style={{ fontSize: 22 * u, color: C.dim, letterSpacing: 3 * u }}>MATCH REPLAY</div>
+            <div style={{ fontSize: L.small, color: C.dim, letterSpacing: 2 * u }}>MATCH REPLAY</div>
           </div>
-          <div style={{ fontFamily: FONT, fontSize: 30 * u, fontVariantNumeric: 'tabular-nums' }}>
-            {clock(now)} <span style={{ color: C.dim, fontSize: 20 * u }}>UTC</span>
-          </div>
-        </div>
-
-        {/* Fixture */}
-        <div style={{ marginTop: 28 * u, display: 'flex', alignItems: 'baseline', gap: 18 * u, flexWrap: 'wrap' }}>
-          <div style={{ fontFamily: FONT, fontSize: 84 * u, lineHeight: 1 }}>{clip.token.symbol}</div>
-          <div style={{ fontSize: 30 * u, color: C.dim }}>
-            v {clip.counterSymbol} · {clip.pool.dex}
+          <div style={{ fontFamily: FONT, fontSize: 32 * u, fontVariantNumeric: 'tabular-nums' }}>
+            {clock(now)} <span style={{ color: C.dim, fontSize: L.small }}>UTC</span>
           </div>
         </div>
 
-        {/* Scoreboard */}
-        <div style={{ marginTop: 26 * u }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: FONT, fontSize: 30 * u }}>
-            <div style={{ color: C.buy }}>
-              {buyers.toLocaleString('en-US')} <span style={{ fontSize: 20 * u, color: C.dim }}>BUYERS</span>
-            </div>
-            <div style={{ color: C.sell }}>
-              <span style={{ fontSize: 20 * u, color: C.dim }}>SELLERS</span> {sellers.toLocaleString('en-US')}
-            </div>
+        {/* Fixture and scoreboard */}
+        {portrait ? (
+          <>
+            <div style={{ marginTop: L.gap }}>{fixture}</div>
+            <div style={{ marginTop: L.gap }}>{scoreboard}</div>
+          </>
+        ) : (
+          <div style={{ marginTop: L.gap, height: L.fixture, flexShrink: 0, display: 'flex', alignItems: 'flex-end', gap: 60 * u }}>
+            {fixture}
+            {scoreboard}
           </div>
-          <div style={{ marginTop: 10 * u, height: 14 * u, borderRadius: 7 * u, background: C.sell, overflow: 'hidden' }}>
-            <div style={{ width: `${buyShare * 100}%`, height: '100%', background: C.buy }} />
-          </div>
-        </div>
+        )}
 
         {/* Chart */}
         <div
           style={{
-            marginTop: 28 * u,
+            marginTop: L.gap,
+            height: L.chart,
+            flexShrink: 0,
+            boxSizing: 'border-box',
             background: C.panel,
-            border: `${2 * u}px solid ${C.line}`,
+            border: `${L.chartBorder}px solid ${C.line}`,
             borderRadius: 20 * u,
-            padding: 0,
             overflow: 'hidden',
           }}
         >
-          <svg width={chartW} height={chartH} viewBox={`0 0 ${chartW} ${chartH}`} style={{ display: 'block' }}>
+          <svg width={plotW} height={plotH} viewBox={`0 0 ${plotW} ${plotH}`} style={{ display: 'block' }}>
             {[0.25, 0.5, 0.75].map((g) => (
-              <line key={g} x1={0} x2={chartW} y1={chartH * g} y2={chartH * g} stroke={C.line} strokeWidth={1.5 * u} />
+              <line key={g} x1={0} x2={plotW} y1={plotH * g} y2={plotH * g} stroke={C.line} strokeWidth={1.5 * u} />
             ))}
             {clip.bars.map((b, i) => {
               if (i > lastIndex) return null;
               const cx = x(b.t + clip.barSeconds / 2);
               const up = b.c >= b.o;
               const top = y(Math.max(b.o, b.c));
-              const bottom = y(Math.min(b.o, b.c));
-              const grow = i === lastIndex ? Math.min(1, reveal - i + 0.15) : 1;
+              const bodyH = Math.max(2 * u, y(Math.min(b.o, b.c)) - top);
+              // The newest bar fades in. The first bar is always fully drawn, so the chart is never empty.
+              const grow = i === lastIndex && i > 0 ? Math.min(1, reveal - i + 0.15) : 1;
+              const color = up ? C.buy : C.sell;
               return (
                 <g key={b.t} opacity={0.35 + 0.65 * grow}>
-                  <line x1={cx} x2={cx} y1={y(b.h)} y2={y(b.l)} stroke={up ? C.buy : C.sell} strokeWidth={Math.max(1.5, 2 * u)} />
-                  <rect x={cx - barW / 2} y={top} width={barW} height={Math.max(2 * u, bottom - top)} fill={up ? C.buy : C.sell} rx={1.5 * u} />
+                  <line x1={cx} x2={cx} y1={y(b.h)} y2={y(b.l)} stroke={color} strokeWidth={Math.max(1.5, 2 * u)} />
+                  {up ? (
+                    <rect
+                      x={cx - barW / 2 + outline / 2}
+                      y={top + Math.min(outline, bodyH) / 2}
+                      width={barW - outline}
+                      height={Math.max(0, bodyH - Math.min(outline, bodyH))}
+                      fill={C.panel}
+                      stroke={color}
+                      strokeWidth={Math.min(outline, bodyH)}
+                    />
+                  ) : (
+                    <rect x={cx - barW / 2} y={top} width={barW} height={bodyH} fill={color} rx={1.5 * u} />
+                  )}
                 </g>
               );
             })}
             {/* Playhead */}
-            <line x1={x(now)} x2={x(now)} y1={0} y2={chartH} stroke={C.text} strokeWidth={2 * u} strokeDasharray={`${8 * u} ${8 * u}`} opacity={0.5} />
-            {/* Event markers */}
-            {shown.map((l, i) => {
-              const mx = Math.min(chartW - 12 * u, Math.max(12 * u, x(l.ts)));
-              const my = Math.min(chartH - 14 * u, Math.max(14 * u, y(l.priceUsd)));
-              const pop = spring({ frame: frame - Math.round(l.start * fps), fps, config: { damping: 12, stiffness: 180 } });
+            <line x1={x(now)} x2={x(now)} y1={0} y2={plotH} stroke={C.text} strokeWidth={2 * u} strokeDasharray={`${8 * u} ${8 * u}`} opacity={0.5} />
+            {/* Event markers, kept whole inside the plot */}
+            {shown.map((l) => {
+              const mx = Math.min(plotW - markerEdge, Math.max(markerEdge, x(l.ts)));
+              const my = Math.min(plotH - markerEdge, Math.max(markerEdge, y(l.priceUsd)));
+              const pop = enter(l, 12, 180);
               const isCurrent = l === current;
-              const labelAbove = my > chartH * 0.3;
-              const anchor = mx > chartW * 0.75 ? 'end' : mx < chartW * 0.25 ? 'start' : 'middle';
+              const r = (isCurrent ? 15 : 9) * u;
+              const text = LABEL[l.type] ?? '';
+              const at =
+                isCurrent && text
+                  ? placeLabel({
+                      x: mx,
+                      labelW: textWidth(text) * labelSize,
+                      size: labelSize,
+                      plotW,
+                      plotH,
+                      margin: 10 * u,
+                      top: (x0, x1) => Math.min(my - r, ...candlesBetween(x0, x1).map((b) => y(b.h))),
+                      bottom: (x0, x1) => Math.max(my + r, ...candlesBetween(x0, x1).map((b) => y(b.l))),
+                    })
+                  : null;
               return (
                 <g key={l.eventId} opacity={isCurrent ? 1 : 0.55}>
-                  <circle cx={mx} cy={my} r={(isCurrent ? 15 : 9) * u * pop} fill={isCurrent ? C.accent : C.text} stroke={isCurrent ? C.text : C.panel} strokeWidth={3 * u} />
-                  {isCurrent ? (
+                  <circle cx={mx} cy={my} r={r * pop} fill={isCurrent ? C.accent : C.text} stroke={isCurrent ? C.text : C.panel} strokeWidth={3 * u} />
+                  {at ? (
                     <text
-                      x={mx}
-                      y={labelAbove ? my - 26 * u : my + 44 * u}
-                      textAnchor={anchor}
+                      x={at.x}
+                      y={at.y}
+                      textAnchor="start"
                       fontFamily={FONT}
-                      fontSize={24 * u}
+                      fontSize={labelSize}
                       fill={C.text}
                       stroke={C.panel}
-                      strokeWidth={8 * u}
+                      strokeWidth={6 * u}
                       strokeLinejoin="round"
                       paintOrder="stroke"
                       opacity={pop}
                     >
-                      {LABEL[l.type] ?? ''}
+                      {text}
                     </text>
                   ) : null}
-                  <text x={mx} y={my + 4 * u} textAnchor="middle" fontFamily={FONT} fontSize={0} fill={C.bg}>
-                    {i + 1}
-                  </text>
                 </g>
               );
             })}
           </svg>
         </div>
 
-        {/* Caption */}
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: `${20 * u}px ${10 * u}px` }}>
-          {current ? (
-            <div
-              style={{
-                fontFamily: FONT,
-                fontSize: (shout ? 62 : 52) * u * (portrait ? 1 : 0.8),
-                lineHeight: 1.18,
-                textAlign: 'center',
-                color: C.text,
-                opacity: captionIn,
-                transform: `translateY(${(1 - captionIn) * 30 * u}px) scale(${shout ? 0.96 + 0.04 * captionIn : 1})`,
-                textWrap: 'balance' as never,
-              }}
-            >
-              {shout ? (
-                // A shouted line sits on lemon, the way the site highlights the line being played.
-                <span
-                  style={{
-                    background: C.accent,
-                    padding: `${2 * u}px ${12 * u}px`,
-                    boxDecorationBreak: 'clone',
-                    WebkitBoxDecorationBreak: 'clone',
-                  }}
-                >
-                  {current.caption}
-                </span>
-              ) : (
-                current.caption
-              )}
-            </div>
-          ) : null}
-        </div>
+        {/* Notes */}
+        <div style={{ marginTop: 12 * u, flexShrink: 0 }}>{notes}</div>
 
-        {/* Footer */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 22 * u, color: C.dim }}>
-          <div>Every line is a real onchain event</div>
-          <div style={{ color: C.text }}>Data by CoinGecko API</div>
+        {/* Caption. Its box has a fixed height and a long caption is set smaller, so it never pushes the chart or leaves the frame. */}
+        <div style={{ height: L.caption, flexShrink: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: `0 ${captionPad}px`, boxSizing: 'border-box' }}>
+          <div
+            style={{
+              fontFamily: current ? FONT : BODY,
+              fontSize: current ? captionSize : Math.min(captionSize, 40 * u),
+              lineHeight: CAPTION_LINE_HEIGHT,
+              textAlign: 'center',
+              color: current ? C.text : C.dim,
+              opacity: captionIn,
+              transform: `translateY(${(1 - captionIn) * 30 * u}px) scale(${shout ? 0.96 + 0.04 * captionIn : 1})`,
+              textWrap: 'balance' as never,
+              overflowWrap: 'anywhere',
+            }}
+          >
+            {shout ? (
+              // A shouted line sits on lemon, the way the site highlights the line being played.
+              <span
+                style={{
+                  background: C.accent,
+                  padding: `${2 * u}px ${12 * u}px`,
+                  boxDecorationBreak: 'clone',
+                  WebkitBoxDecorationBreak: 'clone',
+                }}
+              >
+                {captionText}
+              </span>
+            ) : (
+              captionText
+            )}
+          </div>
         </div>
       </div>
     </AbsoluteFill>

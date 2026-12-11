@@ -2,12 +2,16 @@
 
 Live site: https://oncomms.up.railway.app
 
-Each claim below has a command you can run and the result to expect. All of them run from a fresh clone with no API keys. Only making a new clip locally needs keys.
+Each claim below has a command you can run and the result to expect. Sections 1 to 6 and 8 to 11 run from a fresh clone with no API keys. Sections 1 and 9 read Solana mainnet through the public RPC; the rest need no network. Only making a new clip on your own machine needs keys.
 
 ```
 git clone https://github.com/0xileri/oncomms && cd oncomms
 npm install
 ```
+
+Node 24 is what the Docker image and the CI job use, and what these commands were run on.
+
+What was run for this document, and what has not been tested, is listed at the end.
 
 ## 1. Every line comes from real trades
 
@@ -15,22 +19,46 @@ npm install
 npm run verify -- collapse-cat
 ```
 
-Expected: 10 lines starting `PASS`, then `VERIFIED: every check passed.`
-
-What it checks, trusting nothing the site says:
-
-1. The SHA-256 of the stored trade record equals the hash in the clip.
-2. Event detection, re-run on that record, gives an event list with the hash in the clip.
-3. Each of the 7 commentary lines points at one of those events and its transactions.
-4. The memo transaction on Solana carries the same two hashes and the pool address.
-5. That transaction is signed by the On Comms wallet.
-6. Five trades, fetched from Solana mainnet RPC: each succeeded, has the recorded block time, includes the pool, was signed by the recorded wallet, and moved the recorded amount of the token out of the pool (a buy) or into it (a sell).
-
-The same command works for the other samples (`pump-qepe`, `comeback-rumors`), for more trades (`--trades 12`), and for any clip made on the site:
+Expected: 21 lines starting `PASS`, one `NOTE`, and at the end
 
 ```
+VERIFIED: the hashes, the captions and the match report agree, and 12 of 5,997 trade transactions were checked on Solana mainnet.
+1 note(s) above say what this run could not cover.
+Not checked: that no trade is missing from the record, and USD values. Those come from CoinGecko.
+```
+
+What it checks. The clip and its trade record are read from this repo (or fetched from the site, for a clip URL); everything else is worked out on your machine or read from Solana:
+
+1. The SHA-256 of the trade record equals the hash in the clip.
+2. Event detection, re-run on that record, gives an event list with the hash in the clip.
+3. The clip names the pool, token and window of the record.
+4. Each of the 7 commentary lines is one of the events the detector selected, used once, with that event's type, time and transactions.
+5. Every caption passes the number check (section 4) against the facts of its own event, re-derived from the record.
+6. The match report is on Solana mainnet, its memo carries the two hashes, the pool and the window, and it was signed by the On Comms wallet `E3PsBDn26EYavoxU72EdrF68tqM6kUsdrJ4cFmjzHmnZ`. The wallet and the cluster are constants in the code (`src/core/report.ts`), not values taken from the clip, so a clip that names another wallet or cluster fails.
+7. When the report was written, from its block time, and how long after the window closed. A report dated before the end of its window fails.
+8. Trades, read from Solana mainnet RPC: every trade transaction the commentary links to (7 here), and 5 more drawn at random, one from each fifth of the record in time order. For each: the transaction succeeded, has the recorded block time, includes the pool, was signed by the recorded wallet, and moved the recorded amount of the token out of the pool (a buy) or into it (a sell).
+
+The `NOTE` reads `This clip predates caption hashing`. The three samples, and every clip made on the site before captions were hashed, have reports that carry the record hash and the event list hash only. Their captions are checked against the record on every run (step 5), but the onchain report cannot show whether the wording was changed after it was written. Clips made from now on carry a third hash, of the captions, in the clip and in the memo; `verify` recomputes it, and a new clip or report without it fails.
+
+What `verify` does not prove, and says so on every run:
+
+- That no trade is missing from the record, and the USD value of a trade. Both come from CoinGecko.
+- Anything about the voice track or the chart picture. No hash covers them.
+- Anything before the report's block time. The hashes show nothing was changed after it.
+
+Options:
+
+```
+npm run verify -- pump-qepe                 # the other samples: pump-qepe, comeback-rumors
+npm run verify -- collapse-cat --trades 20  # 20 random trades besides the commentary's own
+npm run verify -- collapse-cat --trades all # every trade in the record (slow)
+npm run verify -- collapse-cat --seed 7     # repeat an earlier run's random draw; each run prints its seed
 npm run verify -- https://oncomms.up.railway.app/clip/<id>
 ```
+
+If a line says a trade `could be read from Solana` and fails, the public RPC refused or dropped the request. That counts as a failure, because the trade was not checked. Run it again, or set `SOLANA_MAINNET_RPC_URL` to your own endpoint.
+
+For a clip from your own copy of the site, signed by your own wallet: `--wallet <address> --cluster devnet`. The output then says the pass is against that wallet and not the On Comms one.
 
 ## 2. The hashes are onchain
 
@@ -55,6 +83,8 @@ Open the memo transaction and read the same two values in its memo:
 
 The reports are on Solana **mainnet**, signed by the On Comms wallet `E3PsBDn26EYavoxU72EdrF68tqM6kUsdrJ4cFmjzHmnZ`.
 
+These three reports were written on 2026-12-10, about a day after the windows they cover, when the samples were prepared (`verify` prints the time). A clip made on the site gets its report within seconds of being made; the one in section 9 was written 26 seconds after its window closed.
+
 ## 3. Detection is deterministic
 
 ```
@@ -63,20 +93,41 @@ npm test -- detect
 
 Expected: all tests pass. One test per file in `records/` re-runs detection and requires the result to be byte-identical to the stored list in `events/`.
 
+The detector has two versions. A trade record says which one reads it, and the record's hash covers that field. The stored windows, and every clip made before versions existed, are version 1, so their event lists and hashes come out exactly as they did when their reports were written. New records are version 2 (`npm test -- order` covers what changed: nothing version 2 states depends on the order of trades inside one block, which the data does not give).
+
 ## 4. No number is invented
 
 ```
 npm test -- numbers
+npm test -- check
 ```
 
-Expected: 3 tests pass, one per sample clip. Each published line is checked against the facts of its event, re-derived from the trade record:
+Expected: `numbers` passes 3 tests, one per sample clip, each checking every published line against the facts of its event, re-derived from the trade record. `check` passes all its tests; they pin the rules below one by one.
+
+The same check runs inside `npm run verify` for any clip, including clips made on the site (step 5 in section 1).
+
+The rules every clip has been held to:
 
 - an exact number must equal a fact of that event;
 - a rounded number needs a word such as "nearly" or "over", must be within 5% of a fact, and must round the right way;
 - a clock time must be the event's own time;
-- a line must state at least one of its event's numbers.
+- a line must state at least one of its event's numbers, unless the event has none;
+- no number spelled out in words.
 
-Known limit: the check confirms a number belongs to the event, not that it is attached to the right noun in the sentence.
+Added for new clips (detector version 2):
+
+- a number is rejected when the nearest direction word, buy or sell word, or added or removed word in its part of the sentence says the opposite of the fact it matches;
+- bounds are rejected ("at least 120", "under 120", "120 or more"), and so are quantity words ("doubled", "most", "a third");
+- "kick-off" may be said only on the kick-off event, "full time" and "final whistle" only on the full-time event;
+- wording that relates one event to another is rejected ("same second", "biggest yet");
+- a line has at most 14 words and 80 characters.
+
+A line that fails is rewritten by the model, then dropped. Older clips are checked under the rules they were written under, so the samples still pass.
+
+Known limits:
+
+- The direction and side rules look for listed words near the number. A wrong meaning stated with words that are not on the list can still pass, and a true line can be rejected and cost a rewrite.
+- The version 2 rules have not been run against the live model yet, so how many lines they cost a clip is not known.
 
 ## 5. No line names a person or a motive
 
@@ -88,7 +139,9 @@ Expected: 9 tests pass. Lines that say who a wallet belongs to, what anyone inte
 
 ## 6. CoinGecko data at work
 
-Every trade, candle and pool detail comes from the CoinGecko onchain API; the endpoints are listed in the README. Each sample was built from about 6,000 trades:
+Every trade, candle and pool detail in the samples comes from the CoinGecko onchain API; the endpoints are listed in the README. Each clip page has a "Data by CoinGecko API" section that shows, from the clip's own trade record, how many trades were fetched, which endpoints they came from and when. The live site refuses to make clips without a CoinGecko key.
+
+Each sample was built from about 6,000 trades:
 
 | Clip | Trades in window | Wallets buying / selling |
 |---|---|---|
@@ -98,7 +151,7 @@ Every trade, candle and pool detail comes from the CoinGecko onchain API; the en
 
 ## 7. Make a clip yourself
 
-On the live site, paste a Solana token mint or pool address, or pick a trending pool, and press **Call the match**.
+On the live site, paste a Solana token mint or pool address, or pick a trending pool, choose the last 5, 15, 30 or 60 minutes, and press **Call the match**.
 
 How long it takes is recorded by the server for every clip:
 
@@ -106,9 +159,15 @@ How long it takes is recorded by the server for every clip:
 npm run timing
 ```
 
-Expected: a table of the last clips made on the live site. When this was written, over five clips of 35 to 634 trades, the clip was playable after a median of 23.0 seconds of work (worst 45.4) and both MP4 files were ready after a median of 143.0 seconds (worst 163.2). `npm run timing -- --new` makes a fresh clip and times it from your machine; it uses one of the day's 25 clips.
+Expected: a table of the last clips made on the live site, with the seconds each took.
 
-To run the whole thing locally you need your own keys in `.env` (see `.env.example`): CoinGecko, a model key for the script, and a speech key.
+The figures so far, read on 2026-12-11 from the seven clips made through the form (35 to 634 trades each): the clip was playable after a median of 24.2 seconds of work (worst 45.4). For the five of them whose video was rendered once, both MP4 files were ready after a median of 140.2 seconds (worst 158.6). The other two were rendered a second time and the server kept only the later, slower figure (199.5 and 259.0 seconds); later renders are now timed apart from the first.
+
+These seven clips were made by the earlier version of the code. The current version (detector version 2, the stricter number check, a separate queue for video, more video compression) has not been timed yet. Times exclude waiting behind other clips: clips are made one at a time.
+
+`npm run timing -- --new` makes a fresh clip and times it from your machine. It uses one of your tries for the day.
+
+To run the whole thing locally you need your own keys in `.env`; the README says which.
 
 ## 8. The samples rebuild with no keys
 
@@ -124,7 +183,7 @@ Expected: three blocks starting `OK`, each ending
      audio:        identical to the shipped audio.wav
 ```
 
-For each sample it detects the events again from the stored trade record, runs the stored script through the number check, lays the clip out from the stored line timings, and mixes the crowd under the stored voice. The result has to equal the files in `samples/` byte for byte. Without `--no-site` it then starts the site locally and prints the three clip links.
+For each sample it detects the events again from the stored trade record, runs the stored script through the number check, lays the clip out from the stored line timings, and mixes the crowd under the stored voice. The result has to equal the files in `samples/` byte for byte. The script's wording and the voice are not remade: those need a model key and a speech key. Without `--no-site` it then starts the site locally (`next dev`) and prints the three clip links.
 
 ## 9. Liquidity is read from Solana, not only from the API
 
@@ -137,11 +196,11 @@ npm run liquidity -- --record records/pull-demoncoin.json
 Expected: two events.
 
 ```
-2026-12-10 22:29:26  add        199002000 tokens, about $12408.4
-2026-12-10 22:30:01  remove     164602000 tokens, about $12332.7
+2026-12-10 22:29:26  add        199002000 tokens, about $11234.7
+2026-12-10 22:30:01  remove     164602000 tokens, about $11891.2
 ```
 
-A pool is created, and 35 seconds later most of its liquidity leaves in one transaction (`5QbJbvjr…`). This is a PumpSwap pool, which CoinGecko's `liquidity_events` endpoint covers, so the stored record holds CoinGecko's version of the removal too (`records/pull-demoncoin.json`, field `liquidity`): the same transaction, the same second, the same kind, valued at $11,592. The two sources agree on what happened; the dollar values differ by 6% because the chain reading prices the move at the last trade.
+A pool is created, and 35 seconds later most of its liquidity leaves in one transaction (`5QbJbvjr…`). This is a PumpSwap pool, which CoinGecko's `liquidity_events` endpoint covers, so the stored record holds CoinGecko's version of the removal too (`records/pull-demoncoin.json`, field `liquidity`): the same transaction, the same second, the same kind, valued at $11,592. The two sources agree on what happened; the dollar values differ by under 3% because the chain reading prices the move from the trades just before it.
 
 The site made a clip of this window 7 minutes after it happened, and its biggest line is the removal: https://oncomms.up.railway.app/clip/mmxi50oaca1d0
 
@@ -149,10 +208,10 @@ The site made a clip of this window 7 minutes after it happened, and its biggest
 npm run verify -- https://oncomms.up.railway.app/clip/mmxi50oaca1d0
 ```
 
-Expected: ends with a liquidity check, then `VERIFIED`:
+Expected: 20 lines starting `PASS` and the same `NOTE` as in section 1. The last check before `VERIFIED` is the liquidity event:
 
 ```
-Checking 1 liquidity event(s) against Solana mainnet
+Checking 1 of 1 liquidity event(s) against Solana mainnet
 PASS  liquidity remove 5QbJbvjr… is what the chain shows
       pool balance changed by -164601507.416626, LP burned 4135.967746142
 ```
@@ -168,7 +227,7 @@ How it works: the pool account is read to find its LP token and its two vaults. 
 Limits, stated plainly:
 
 - Pools with no LP token (Orca, Raydium CLMM, Meteora DLMM, pump.fun bonding curves) are reported as not covered.
-- The USD value of a move read from Solana is the picked token's side at the last trade price, times two.
+- The USD value of a move read from Solana is the picked token's side, times two, at the middle price of the last block of trades before the move's second. Trades flagged as anomalous, and single prints no nearby trade agrees with, are not used.
 - A move under $100, or under 0.25% of the window's traded value, does not become an event. That is why four of the five adds above are in the record but not in the event list.
 - A scan of 239 new and trending pools over 24 hours (`npm run scan:liquidity`; 87 of them have an LP token, 152 do not) found adds and removals but no LP burn, so the LP burn path is covered by tests on constructed transactions, not by a recorded one.
 
@@ -182,12 +241,48 @@ Expected: 8 tests pass. For each sample they check the crowd roars at the bigges
 
 ## 11. Signing a clip
 
-On any clip page, **Sign this clip** asks a Solana wallet (Phantom, Solflare or Backpack) to send a memo transaction carrying the clip's two hashes. The site then reads that transaction back from Solana and only shows "called by" if the hashes, the pool and the signer all match. `npm run verify -- <clip URL>` checks the author's memo as well when a clip has one.
+```
+npm test -- sign
+```
 
-What has been tested: the server side end to end with a keypair standing in for the wallet, including a signature for a different clip being refused. What has not: the click in a browser wallet.
+Expected: all tests pass.
+
+How it works. When you start a clip, the site hands your browser a secret, once, and keeps only its hash. On that clip's page, in that browser, **Sign this clip** asks a Solana wallet (it looks for Phantom, Solflare or Backpack) to send a memo transaction carrying the clip's hashes, marked as the author's. The site reads that transaction back from Solana and shows "Called by" only if the memo carries this clip's hashes and pool and is marked as an author signature. The wallet shown is the one that paid for the transaction, and the memo instruction itself must name it as a signer. The first valid signature is kept. `npm run verify -- <clip URL>` checks the author's memo as well when a clip has one.
+
+What that means:
+
+- Only the browser that made a clip can sign it, and only until its site data is cleared. The three samples, and clips made before this was added, cannot be signed.
+- "Called by" shows that a wallet signed this clip's hashes from the browser that made the clip. It does not show who the person is.
+
+What the tests cover: the memo comparison (a memo for another clip, a missing author mark, the site's own report sent back as a signature, the caption hash), the secret, the limit on signing requests, both sign requests being refused without the secret before anything is read from Solana, the first author being kept, and the two shapes browser wallets answer in.
+
+What has not been tested: a real signed transaction through the current code. Neither the server reading it back from Solana nor the click in a browser wallet has been run.
 
 ## Known limits
 
-- The number check confirms a number belongs to the event, not that it is attached to the right noun in the sentence.
-- Clips run 45 to 52 seconds, depending on how long the numbers take to say.
-- New clips are limited to 3 per visitor and 25 in total per day.
+- **The samples' opening lines.** All three samples open with "Kick-off" on a big buy that came 37 seconds to 6 minutes after the window opened (for example "Kick-off on CAT, and one wallet opens the scoring with a $868 buy", linked to a buy at 23:31:11 in a window that opens at 23:25:00). The number in each line is right; the word "kick-off" is not. The current rules reject that wording, and a new clip opens with its own kick-off event. The samples are kept as they are because their reports are already on Solana.
+- **Captions of older clips are not in the onchain report.** See the `NOTE` in section 1.
+- **The number check works on listed words.** See section 4.
+- **Runs in new clips are certain runs, not always the longest.** The order of trades inside one block is not in the data, so a block holding both buys and sells ends a run.
+- **Clip length.** The clips made so far run from about 30 to 55 seconds, shorter when fewer events qualify. The three samples run 44.5 to 51.6 seconds.
+- **The window is the last 5, 15, 30 or 60 minutes.** The site does not offer a window in the past; `npm run record -- --from … --to …` does, with a paid CoinGecko key. A live window ends 60 seconds before the request, so trades the data provider has not listed yet are not missing from its last seconds. Whether 60 seconds is always enough has not been measured.
+- **Daily limits.** By default a visitor can start 3 new clips a day, and the site makes 40 a day in total. A clip that fails does not count against the visitor. A new clip is refused while 6 are already waiting.
+- **Two older clips on the live site do not verify:** one whose report was written to devnet (it passes with `--cluster devnet`), and one with a line that states no number. Three more have no report yet; the current code writes a missing report when a clip is next opened, which has not been seen to happen yet.
+
+## What was run, and what was not
+
+Run on 2026-12-11 against the code as it is in this repo, on Windows with Node 24:
+
+- `npm test`: 336 tests in 22 files pass, with no keys and no network. Six of them run the container start script and need `sh`; where there is none (plain Windows PowerShell) they are skipped and 330 pass.
+- `npm run verify` on all three samples and on the live clip in section 9: `VERIFIED`, with the output shown above.
+- `npm run demo -- --no-site`, `npm run hash`, both `npm run liquidity` commands and `npm run timing`: the output shown above.
+
+Not tested yet:
+
+- A clip made end to end by the current code: detector version 2 with the live model and voice, and a match report that carries the caption hash. The version 2 paths of `verify` are covered by tests, not by a real clip.
+- The Docker image as it is now (new base image, fonts, the server running as a user other than root) has not been built.
+- An MP4 rendered with the current look and compression: file size, picture quality, and fonts for token names in non-Latin scripts and emoji.
+- The current pages in a real browser: the player's control bar, full screen and the layout on a short screen. The link preview images were drawn and looked at, but not fetched through a running server.
+- Signing with a browser wallet (section 11).
+- Speed of the current code (section 7).
+- A speech service other than the one the site uses.

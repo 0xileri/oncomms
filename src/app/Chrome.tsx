@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { COINGECKO_API_URL, repoLink } from './site';
 
 /** The brand mark: a pitch's centre circle in lemon, with the halfway line drawn as a voice waveform. */
 export function BrandMark() {
@@ -31,10 +32,23 @@ export function SiteHeader() {
 
 /** The line at the bottom of every page. */
 export function SiteFooter() {
+  // Read here, on the server, when the page is made.
+  const repo = repoLink({ REPO_PUBLIC: process.env.REPO_PUBLIC });
   return (
     <footer className="wrap foot">
       <span>Every line is a real onchain event, linked to its transaction.</span>
-      <span className="foot-credit">Data by CoinGecko API</span>
+      <span className="foot-links">
+        <a className="link" href={COINGECKO_API_URL} target="_blank" rel="noreferrer">
+          Data by CoinGecko API
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+        {repo ? (
+          <a className="link" href={repo} target="_blank" rel="noreferrer">
+            Source code on GitHub
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        ) : null}
+      </span>
     </footer>
   );
 }

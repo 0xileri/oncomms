@@ -56,6 +56,12 @@ export interface LiquidityEvent {
  */
 export interface TradeRecord {
   version: 1;
+  /**
+   * Which version of the event detector reads this record. Absent on records
+   * made before versions existed: those are read with version 1, and adding
+   * the field to them would change their hash.
+   */
+  detector?: 2;
   network: 'solana';
   pool: {
     address: string;
@@ -82,6 +88,8 @@ export interface TradeRecord {
     /** True when the window was shortened to keep every count a full count. */
     windowShortened: boolean;
     candleSeconds: number;
+    /** How many seconds before the fetch the newest allowed window end was. Absent on older records, which could end at the fetch second. */
+    liveMarginSeconds?: number;
   };
 }
 
@@ -119,6 +127,8 @@ export interface MatchEvent {
 
 export interface EventList {
   version: 1;
+  /** The detector version that made this list. Absent means version 1. */
+  detector?: 2;
   pool: string;
   token: { address: string; symbol: string };
   window: { from: number; to: number };

@@ -1,11 +1,25 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ClipData } from '../core/clip-types';
-import { listClips } from '../server/store';
+import { PER_VISITOR_LIMIT } from '../server/limits';
+import { featuredClip, listClips } from '../server/store';
 import { CallForm } from './CallForm';
 import { SiteFooter, SiteHeader } from './Chrome';
 import { ClipView } from './clip/[id]/ClipView';
+import { clipFacts } from './clip-facts';
+import { siteHost } from '../video/layout';
+import { SITE_DESCRIPTION, SITE_URL, repoLink, shownName } from './site';
 
 export const dynamic = 'force-dynamic';
+
+const TITLE = 'On Comms: every token has a match';
+
+export const metadata: Metadata = {
+  title: TITLE,
+  alternates: { canonical: '/' },
+  openGraph: { type: 'website', url: '/', siteName: 'On Comms', title: TITLE, description: SITE_DESCRIPTION },
+  twitter: { card: 'summary_large_image', title: TITLE, description: SITE_DESCRIPTION },
+};
 
 /** The line that sums a clip up: its full-time call, or its last line. */
 function closingLine(clip: ClipData): string {
@@ -14,8 +28,9 @@ function closingLine(clip: ClipData): string {
 }
 
 export default async function Home() {
-  const clips = await listClips();
-  const featured = clips[0];
+  // The top slot is a shipped sample (or the clip FEATURED_CLIP names), so a visitor's call cannot take it.
+  const [featured, clips] = await Promise.all([featuredClip(), listClips()]);
+  const others = clips.filter((c) => c.id !== featured?.id);
   return (
     <>
       <SiteHeader />
@@ -28,40 +43,40 @@ export default async function Home() {
           <p className="lede">
             Paste a Solana token or pool. You get a voiced commentary clip of its last minutes of trading, and <strong>every line links to the transaction behind it</strong>.
           </p>
-          <CallForm />
+          <CallForm dailyLimit={PER_VISITOR_LIMIT} />
         </section>
+
+        {featured ? (
+          <section className="section" aria-labelledby="featured">
+            <h2 className="label" id="featured">
+              Featured match
+            </h2>
+            <ClipView clip={featured} facts={await clipFacts(featured.id)} embedded site={siteHost(SITE_URL)} origin={SITE_URL} repo={repoLink({ REPO_PUBLIC: process.env.REPO_PUBLIC })} />
+          </section>
+        ) : null}
 
         <section className="section" aria-labelledby="latest">
           <h2 className="label" id="latest">
-            Latest match
+            Latest matches
           </h2>
-          {featured ? (
-            <ClipView clip={featured} embedded />
-          ) : (
-            <p className="empty">No matches called yet. Paste an address above, or pick a trending pool, to call the first one.</p>
-          )}
-        </section>
-
-        {clips.length > 1 ? (
-          <section className="section" aria-labelledby="more">
-            <h2 className="label" id="more">
-              More matches
-            </h2>
+          {others.length > 0 ? (
             <ul className="results">
-              {clips.slice(1).map((c) => (
+              {others.map((c) => (
                 <li key={c.id}>
                   <Link className="result" href={`/clip/${c.id}`}>
-                    <span className="result-name">{c.token.symbol}</span>
+                    <span className="result-name">{shownName(c.token.symbol)}</span>
                     <span className="result-line">{closingLine(c)}</span>
                     <span className="result-meta">
-                      {c.pool.dex} · {new Date(c.window.to * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC · {c.lines.length} lines
+                      {shownName(c.pool.dex)} · {new Date(c.window.to * 1000).toISOString().slice(0, 16).replace('T', ' ')} UTC · {c.lines.length} lines
                     </span>
                   </Link>
                 </li>
               ))}
             </ul>
-          </section>
-        ) : null}
+          ) : (
+            <p className="empty">{featured ? 'No other matches yet.' : 'No matches called yet.'} Paste an address above, or pick a trending pool, to call one.</p>
+          )}
+        </section>
       </main>
       <SiteFooter />
     </>

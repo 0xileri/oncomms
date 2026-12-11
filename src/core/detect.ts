@@ -1,10 +1,23 @@
-import { dp, hashOf, sig } from './canonical';
-import { sortTrades } from './record';
+import { canonicalJson, dp, hashOf, sig } from './canonical';
+import { detectV1 } from './detect-v1';
+import { cmp, middleTrade, sortTrades, toBlocks, withoutPriceOutliers, type Block } from './order';
 import type { EventList, EventType, MatchEvent, Trade, TradeRecord } from './types';
+
+export { withoutPriceOutliers } from './order';
+
+/**
+ * The detector version new records are made for. A record says which version
+ * reads it (`record.detector`); a record with no such field was made before
+ * versions existed and is read with version 1, so its event list and hash
+ * come out exactly as they did when its match report was written.
+ */
+export const DETECTOR_VERSION = 2;
 
 export interface DetectOptions {
   /** How many events the clip keeps. */
   lines?: number;
+  /** Detector version. Defaults to the one the record names, or 1 when it names none. */
+  version?: 1 | 2;
 }
 
 /** Fixed order for events that share a timestamp. */
@@ -55,21 +68,9 @@ function median(values: number[]): number {
   return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
 }
 
-/**
- * Drop trades whose price no nearby trade agrees with. A single print at a
- * wildly different price is not called as a high or a low; a real move shows
- * up in the trades around it.
- */
-export function withoutPriceOutliers(trades: Trade[], reach = 5, factor = 3): Trade[] {
-  return trades.filter((t, i) => {
-    const near: number[] = [];
-    for (let j = Math.max(0, i - reach); j <= Math.min(trades.length - 1, i + reach); j++) {
-      if (j !== i) near.push(trades[j]!.priceUsd);
-    }
-    if (near.length < 2) return true;
-    const m = median(near);
-    return m > 0 && t.priceUsd <= m * factor && t.priceUsd >= m / factor;
-  });
+/** Which detector version reads this record. */
+export function detectorVersionOf(record: TradeRecord): 1 | 2 {
+  return record.detector === 2 ? 2 : 1;
 }
 
 /**
@@ -78,6 +79,32 @@ export function withoutPriceOutliers(trades: Trade[], reach = 5, factor = 3): Tr
  */
 export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList {
   const lines = opts.lines ?? 7;
+  const version = opts.version ?? detectorVersionOf(record);
+  return version === 1 ? detectV1(record, lines) : detectV2(record, lines);
+}
+
+/** buy or sell when every trade in the block is on that side, null when it holds both. */
+function sideOf(b: Block): 'buy' | 'sell' | null {
+  const side = b.trades[0]!.side;
+  return b.trades.every((t) => t.side === side) ? side : null;
+}
+
+/**
+ * Version 2.
+ *
+ * The order of trades inside a block is not known (see order.ts), so nothing
+ * stated here depends on it:
+ * - the opening and closing prices are the middle price of the first and the
+ *   last priced block;
+ * - a run is a stretch of blocks that each hold only buys, or only sells. A
+ *   block holding both ends the run and belongs to none, so the count is a
+ *   run that is certain, never one that some order inside a block might give;
+ * - the flow is compared between groups of whole blocks;
+ * - a comeback's peak is in a later second than its low.
+ * Where an event links one trade out of a block (the first trade, a run's
+ * ends), any trade of that block is a true link; the lowest id is taken.
+ */
+function detectV2(record: TradeRecord, lines: number): EventList {
   const { from, to } = record.window;
   const all = sortTrades(record.trades);
   const win = all.filter((t) => t.ts >= from && t.ts <= to);
@@ -87,29 +114,26 @@ export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList
     const clean = win.filter((t) => !t.anomalous);
     const confirmed = withoutPriceOutliers(clean);
     const priced = confirmed.length > 0 ? confirmed : clean.length > 0 ? clean : win;
+    const pricedBlocks = toBlocks(priced);
+    const opening = middleTrade(pricedBlocks[0]!.trades);
+    const closing = middleTrade(pricedBlocks[pricedBlocks.length - 1]!.trades);
+    const blocks = toBlocks(win);
     const first = win[0]!;
     const last = win[win.length - 1]!;
-    const kickoffPrice = priced[0]!.priceUsd;
+    const kickoffPrice = opening.priceUsd;
     const volumeUsd = win.reduce((s, t) => s + t.usd, 0);
     const pctFromKickoff = (price: number): number => dp((price / kickoffPrice - 1) * 100, 1);
 
-    // Kick-off.
-    drafts.push({
-      type: 'kickoff',
-      ts: first.ts,
-      sigs: [first.sig],
-      data: {
-        priceUsd: sig(kickoffPrice, 6),
-        poolCreatedInWindow: record.pool.createdAt !== null && record.pool.createdAt >= from && record.pool.createdAt <= to,
-      },
-      score: 25,
-    });
+    // Liquidity moves and LP burns can fall before the first trade or after
+    // the last one. Kick-off and full time are stretched to cover them, so the
+    // list still opens with kick-off and closes with full time.
+    const inWindow = record.liquidity.filter((e) => e.ts >= from && e.ts <= to);
 
     // The crowd: who is buying and who is selling.
-    const buyers = new Set(win.filter((t) => t.side === 'buy').map((t) => t.wallet));
-    const sellers = new Set(win.filter((t) => t.side === 'sell').map((t) => t.wallet));
     const buys = win.filter((t) => t.side === 'buy');
     const sells = win.filter((t) => t.side === 'sell');
+    const buyers = new Set(buys.map((t) => t.wallet));
+    const sellers = new Set(sells.map((t) => t.wallet));
     if (win.length >= 10) {
       const imbalance = Math.abs(buyers.size - sellers.size) / Math.max(1, buyers.size + sellers.size);
       drafts.push({
@@ -137,7 +161,7 @@ export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList
       if (list) list.push(t);
       else byWallet.set(t.wallet, [t]);
     }
-    const top = [...byWallet.entries()].sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1))[0];
+    const top = [...byWallet.entries()].sort((a, b) => b[1].length - a[1].length || cmp(a[0], b[0]))[0];
     if (top) {
       const [wallet, list] = top;
       const share = list.length / win.length;
@@ -163,11 +187,11 @@ export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList
     // Big buys and big sells, against a baseline that includes the lead-in.
     const baseline = all.filter((t) => !t.anomalous).map((t) => t.usd).sort((a, b) => a - b);
     const byPercentile = baseline.length >= MIN_TRADES_FOR_PERCENTILE;
-    // Above the p99 and well clear of an ordinary trade, so a pool of
-    // same-sized trades has no "big" ones.
+    // The bar: above the p99 and well clear of an ordinary trade, so a pool
+    // of same-sized trades has no "big" ones.
     const threshold = byPercentile ? Math.max(percentile(baseline, 99), BIG_TIMES_MEDIAN * median(baseline)) : 0;
     const maxUsd = clean.reduce((m, t) => Math.max(m, t.usd), 0);
-    const bySize = (a: Trade, b: Trade): number => b.usd - a.usd || a.ts - b.ts || (a.id < b.id ? -1 : 1);
+    const bySize = (a: Trade, b: Trade): number => b.usd - a.usd || a.ts - b.ts || cmp(a.id, b.id);
     // A transaction that both buys and sells is a round trip, not a big buy
     // followed by a big sell. It is never called as either.
     const sidesBySig = new Map<string, Set<string>>();
@@ -179,7 +203,17 @@ export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList
     const oneWay = clean.filter((t) => sidesBySig.get(t.sig)!.size === 1);
     for (const side of ['buy', 'sell'] as const) {
       const pool = oneWay.filter((t) => t.side === side && (!byPercentile || t.usd > threshold)).sort(bySize);
-      for (const t of pool.slice(0, BIG_TRADES_PER_SIDE)) {
+      // One event per transaction: when a transaction holds several swaps,
+      // only its largest can be called, so no two lines share a transaction.
+      const taken = new Set<string>();
+      const picked: Trade[] = [];
+      for (const t of pool) {
+        if (picked.length >= BIG_TRADES_PER_SIDE) break;
+        if (taken.has(t.sig)) continue;
+        taken.add(t.sig);
+        picked.push(t);
+      }
+      for (const t of picked) {
         drafts.push({
           type: side === 'buy' ? 'big_buy' : 'big_sell',
           ts: t.ts,
@@ -229,16 +263,22 @@ export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList
       });
     }
 
-    // Longest run of buys and longest run of sells.
-    const best: Record<'buy' | 'sell', Trade[]> = { buy: [], sell: [] };
-    let run: Trade[] = [];
-    for (const t of win) {
-      if (run.length > 0 && run[0]!.side !== t.side) run = [];
-      run.push(t);
-      if (run.length > best[t.side].length) best[t.side] = [...run];
+    // Longest certain run of buys and of sells, counted in whole blocks.
+    const best: Record<'buy' | 'sell', { blocks: Block[]; count: number }> = { buy: { blocks: [], count: 0 }, sell: { blocks: [], count: 0 } };
+    let run: { side: 'buy' | 'sell' | null; blocks: Block[]; count: number } = { side: null, blocks: [], count: 0 };
+    for (const b of blocks) {
+      const side = sideOf(b);
+      if (side === null) {
+        run = { side: null, blocks: [], count: 0 };
+        continue;
+      }
+      if (run.side !== side) run = { side, blocks: [], count: 0 };
+      run.blocks.push(b);
+      run.count += b.trades.length;
+      if (run.count > best[side].count) best[side] = { blocks: [...run.blocks], count: run.count };
     }
     for (const side of ['buy', 'sell'] as const) {
-      const r = best[side];
+      const r = best[side].blocks.flatMap((b) => b.trades);
       if (r.length >= MIN_RUN) {
         drafts.push({
           type: side === 'buy' ? 'buy_run' : 'sell_run',
@@ -255,20 +295,24 @@ export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList
       }
     }
 
-    // Pressure flip: one block of trades is mostly buying, the next mostly selling, or the reverse.
+    // Pressure flip: one group of trades is mostly buying, the next mostly
+    // selling, or the reverse. A group is whole blocks, closed as soon as it
+    // holds 20 trades; a short group left at the end is not used.
     if (win.length >= FLIP_BLOCK * 2) {
-      const blocks: { net: number; buyPct: number; first: Trade }[] = [];
-      for (let i = 0; i + FLIP_BLOCK <= win.length; i += FLIP_BLOCK) {
-        const b = win.slice(i, i + FLIP_BLOCK);
-        const buyUsd = b.filter((t) => t.side === 'buy').reduce((s, t) => s + t.usd, 0);
-        const total = b.reduce((s, t) => s + t.usd, 0);
-        if (total <= 0) continue;
-        blocks.push({ net: (2 * buyUsd - total) / total, buyPct: (buyUsd / total) * 100, first: b[0]! });
+      const groups: { net: number; buyPct: number; first: Trade }[] = [];
+      let group: Trade[] = [];
+      for (const b of blocks) {
+        group.push(...b.trades);
+        if (group.length < FLIP_BLOCK) continue;
+        const buyUsd = group.filter((t) => t.side === 'buy').reduce((s, t) => s + t.usd, 0);
+        const total = group.reduce((s, t) => s + t.usd, 0);
+        if (total > 0) groups.push({ net: (2 * buyUsd - total) / total, buyPct: (buyUsd / total) * 100, first: group[0]! });
+        group = [];
       }
-      let flip: { strength: number; before: (typeof blocks)[number]; after: (typeof blocks)[number] } | null = null;
-      for (let i = 0; i + 1 < blocks.length; i++) {
-        const a = blocks[i]!;
-        const b = blocks[i + 1]!;
+      let flip: { strength: number; before: (typeof groups)[number]; after: (typeof groups)[number] } | null = null;
+      for (let i = 0; i + 1 < groups.length; i++) {
+        const a = groups[i]!;
+        const b = groups[i + 1]!;
         if (Math.sign(a.net) !== Math.sign(b.net) && Math.abs(a.net) >= 0.6 && Math.abs(b.net) >= 0.6) {
           const strength = Math.abs(a.net) + Math.abs(b.net);
           if (!flip || strength > flip.strength) flip = { strength, before: a, after: b };
@@ -294,9 +338,9 @@ export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList
     // least $100, and at least 0.25% of the value traded in the window.
     const liquidityFloor = Math.max(MIN_LIQUIDITY_USD, MIN_LIQUIDITY_SHARE * volumeUsd);
     for (const kind of ['add', 'remove'] as const) {
-      const list = record.liquidity
-        .filter((e) => e.kind === kind && e.ts >= from && e.ts <= to && e.usd >= liquidityFloor)
-        .sort((a, b) => b.usd - a.usd || a.ts - b.ts || (a.sig < b.sig ? -1 : 1))
+      const list = inWindow
+        .filter((e) => e.kind === kind && e.usd >= liquidityFloor)
+        .sort((a, b) => b.usd - a.usd || a.ts - b.ts || cmp(a.sig, b.sig))
         .slice(0, 3);
       for (const e of list) {
         const weight = Math.min(1, e.usd / Math.max(volumeUsd, 1));
@@ -311,9 +355,9 @@ export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList
     }
 
     // LP tokens burned with nothing withdrawn.
-    const burns = record.liquidity
-      .filter((e) => e.kind === 'burn' && e.ts >= from && e.ts <= to && (e.lpAmount ?? 0) > 0)
-      .sort((a, b) => (b.lpSharePct ?? 0) - (a.lpSharePct ?? 0) || (b.lpAmount ?? 0) - (a.lpAmount ?? 0) || a.ts - b.ts || (a.sig < b.sig ? -1 : 1))
+    const burns = inWindow
+      .filter((e) => e.kind === 'burn' && (e.lpAmount ?? 0) > 0)
+      .sort((a, b) => (b.lpSharePct ?? 0) - (a.lpSharePct ?? 0) || (b.lpAmount ?? 0) - (a.lpAmount ?? 0) || a.ts - b.ts || cmp(a.sig, b.sig))
       .slice(0, 2);
     for (const e of burns) {
       drafts.push({
@@ -325,11 +369,13 @@ export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList
       });
     }
 
-    // Comeback: a real dip, then a recovery from the low.
+    // Comeback: a real dip, then a recovery from the low. The peak has to be
+    // in a later second than the low: inside one second there is no telling
+    // which price came first.
     if (loPct <= -5) {
       let peak: Trade | null = null;
       for (const t of priced) {
-        if (t.ts < lo.ts || t === lo) continue;
+        if (t.ts <= lo.ts) continue;
         if (!peak || t.priceUsd > peak.priceUsd) peak = t;
       }
       if (peak) {
@@ -385,11 +431,23 @@ export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList
       }
     }
 
-    // Full time.
-    const closing = priced[priced.length - 1]!;
+    // Kick-off and full time, placed around everything found above.
+    const earliest = drafts.reduce((m, d) => Math.min(m, d.ts), first.ts);
+    const latest = drafts.reduce((m, d) => Math.max(m, d.ts), last.ts);
+    for (const d of drafts) if (d.type === 'crowd') d.ts = earliest;
+    drafts.push({
+      type: 'kickoff',
+      ts: earliest,
+      sigs: [opening.sig],
+      data: {
+        priceUsd: sig(kickoffPrice, 6),
+        poolCreatedInWindow: record.pool.createdAt !== null && record.pool.createdAt >= from && record.pool.createdAt <= to,
+      },
+      score: 25,
+    });
     drafts.push({
       type: 'full_time',
-      ts: last.ts,
+      ts: latest,
       sigs: [closing.sig],
       data: {
         priceUsd: sig(closing.priceUsd, 6),
@@ -402,10 +460,11 @@ export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList
     });
   }
 
-  // Order, then give stable ids.
+  // Order, then give stable ids. The comparator ends on the whole event, so
+  // two different drafts never compare as equal.
   const order = (t: EventType): number => TYPE_ORDER.indexOf(t);
   drafts.sort(
-    (a, b) => a.ts - b.ts || order(a.type) - order(b.type) || ((a.sigs[0] ?? '') < (b.sigs[0] ?? '') ? -1 : 1),
+    (a, b) => a.ts - b.ts || order(a.type) - order(b.type) || cmp(a.sigs.join(), b.sigs.join()) || cmp(canonicalJson(a.data), canonicalJson(b.data)),
   );
   const counts = new Map<EventType, number>();
   const events: MatchEvent[] = drafts.map((d) => {
@@ -416,6 +475,7 @@ export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList
 
   return {
     version: 1,
+    detector: 2,
     pool: record.pool.address,
     token: record.token,
     window: record.window,
@@ -426,8 +486,9 @@ export function detect(record: TradeRecord, opts: DetectOptions = {}): EventList
 }
 
 /**
- * Choose the events a clip keeps: always the closing whistle and the single
- * biggest moment, then the highest scores, at most two of any one type.
+ * Choose the events a clip keeps: always the closing whistle, the kick-off
+ * when there is room for it (so the opening line has its own event), and the
+ * single biggest moment; then the highest scores, at most two of any one type.
  */
 export function select(events: MatchEvent[], lines: number): string[] {
   if (events.length === 0 || lines <= 0) return [];
@@ -437,9 +498,11 @@ export function select(events: MatchEvent[], lines: number): string[] {
     chosen.add(e.id);
     perType.set(e.type, (perType.get(e.type) ?? 0) + 1);
   };
-  const ranked = [...events].sort((a, b) => b.score - a.score || a.ts - b.ts || (a.id < b.id ? -1 : 1));
+  const ranked = [...events].sort((a, b) => b.score - a.score || a.ts - b.ts || cmp(a.id, b.id));
   const fullTime = events.find((e) => e.type === 'full_time');
   if (fullTime && lines >= 2) take(fullTime);
+  const kickoff = events.find((e) => e.type === 'kickoff');
+  if (kickoff && lines >= 3) take(kickoff);
   for (const e of ranked) {
     if (chosen.size >= lines) break;
     if (chosen.has(e.id)) continue;

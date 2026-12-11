@@ -9,6 +9,8 @@ out/
 .DS_Store
 audio/*.wav
 next-env.d.ts
-.next/
+*.tsbuildinfo
 /data/
+# Where clips land if DATA_DIR is set to an empty value.
+/clips/
 remotion-bundle/

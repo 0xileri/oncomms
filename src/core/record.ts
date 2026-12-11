@@ -1,9 +1,33 @@
 import { sig } from './canonical';
 import { CoinGeckoClient } from './coingecko';
+import { DETECTOR_VERSION } from './detect';
 import { readLiquidity } from './liquidity';
+import { cmp, sortTrades } from './order';
 import type { Candle, LiquidityEvent, Trade, TradeRecord } from './types';
 
+export { sortTrades } from './order';
+
 const NETWORK = 'solana';
+/**
+ * A window never ends closer to the fetch than this. The newest trades can
+ * reach the API a little after they happen, and a window that ended at the
+ * fetch second would state its totals as complete while some were missing.
+ */
+const LIVE_MARGIN_SECONDS = 60;
+/** Most pages of liquidity events to read while looking for the window. */
+const MAX_LIQUIDITY_PAGES = 60;
+const MAX_SYMBOL_LENGTH = 12;
+
+/**
+ * A symbol as it is shown, spoken and given to the script model. The token's
+ * creator chooses it, so it is cut down to a short plain name: letters,
+ * digits and "$ . _ -". When nothing usable is left, the start of the mint
+ * address stands in.
+ */
+export function cleanSymbol(raw: string | undefined, address: string): string {
+  const kept = (raw ?? '').normalize('NFKC').replace(/[^A-Za-z0-9$._-]/g, '').slice(0, MAX_SYMBOL_LENGTH);
+  return /[A-Za-z0-9]/.test(kept) ? kept : address.slice(0, 4);
+}
 /** DEXs whose pools CoinGecko's liquidity_events endpoint covers on Solana. */
 const LIQUIDITY_DEX = /pumpswap|damm[-_ ]?v2/i;
 /** liquidity_events history starts here (May 2026). */
@@ -74,6 +98,9 @@ export function normaliseTrade(raw: RawTrade, tokenAddress: string): Trade | nul
   const ts = Math.floor(Date.parse(a.block_timestamp) / 1000);
   const usd = Number(a.volume_in_usd);
   if (!Number.isFinite(ts) || !Number.isFinite(usd) || !Number.isFinite(priceUsd)) return null;
+  // An empty or missing price reads as 0. A trade with no price cannot be
+  // placed on the chart, and a move measured from it is not a number at all.
+  if (!(priceUsd > 0) || usd < 0) return null;
   return {
     id: raw.id,
     sig: a.tx_hash,
@@ -86,10 +113,6 @@ export function normaliseTrade(raw: RawTrade, tokenAddress: string): Trade | nul
     priceUsd: sig(priceUsd),
     anomalous: a.is_anomalous === true,
   };
-}
-
-export function sortTrades(trades: Trade[]): Trade[] {
-  return [...trades].sort((x, y) => x.ts - y.ts || x.block - y.block || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
 }
 
 function stripNetwork(id: string): string {
@@ -157,7 +180,8 @@ export async function buildRecord(client: CoinGeckoClient, opts: RecordOptions):
     : null;
 
   // 3. Window.
-  let to = Math.min(opts.to ?? now, now);
+  const newestEnd = now - LIVE_MARGIN_SECONDS;
+  let to = Math.min(opts.to ?? newestEnd, newestEnd);
   let from = opts.from ?? to - (opts.minutes ?? 30) * 60;
   if (from >= to) throw new Error('Window start must be before its end');
   let windowShortened = false;
@@ -261,6 +285,10 @@ export async function buildRecord(client: CoinGeckoClient, opts: RecordOptions):
     liquidityCoverage = 'coingecko';
     let cursor: string | undefined;
     let pages = 0;
+    // The list comes newest first. It is complete for the window once a page
+    // lies wholly before the window, or the list runs out.
+    let complete = false;
+    let unreadable = false;
     for (;;) {
       const page = await client.get<{
         data: { attributes: { tx_hash: string; tx_from_address: string; block_timestamp: string; kind: string; volume_in_usd: string } }[];
@@ -269,7 +297,9 @@ export async function buildRecord(client: CoinGeckoClient, opts: RecordOptions):
       let anyInOrAfter = false;
       for (const e of page.data) {
         const ts = Math.floor(Date.parse(e.attributes.block_timestamp) / 1000);
-        if (ts >= from) anyInOrAfter = true;
+        // An event with no readable time might belong to the window: keep paging.
+        if (ts >= from || !Number.isFinite(ts)) anyInOrAfter = true;
+        if (!Number.isFinite(ts)) unreadable = true;
         if (ts < from || ts > to) continue;
         if (e.attributes.kind !== 'add' && e.attributes.kind !== 'remove') continue;
         liquidity.push({
@@ -283,7 +313,18 @@ export async function buildRecord(client: CoinGeckoClient, opts: RecordOptions):
       }
       cursor = page.meta?.next_cursor ?? undefined;
       pages++;
-      if (!cursor || !anyInOrAfter || pages >= 60) break;
+      if (!cursor || !anyInOrAfter) {
+        complete = true;
+        break;
+      }
+      if (pages >= MAX_LIQUIDITY_PAGES) break;
+    }
+    // Stopped at the page limit before reaching the window's start, or an
+    // event could not be placed in time: a partial list is not coverage. The
+    // record says "none" unless Solana itself can supply the events below.
+    if (!complete || unreadable) {
+      liquidity.length = 0;
+      liquidityCoverage = 'none';
     }
   }
 
@@ -302,19 +343,20 @@ export async function buildRecord(client: CoinGeckoClient, opts: RecordOptions):
       // Not covered this time.
     }
   }
-  liquidity.sort((a, b) => a.ts - b.ts || (a.sig < b.sig ? -1 : 1));
+  liquidity.sort((a, b) => a.ts - b.ts || cmp(a.sig, b.sig) || cmp(a.kind, b.kind) || a.usd - b.usd);
 
   return {
     version: 1,
+    detector: DETECTOR_VERSION,
     network: NETWORK,
     pool: { address: poolAddress, name: info.data.attributes.name, dex, createdAt },
-    token: { address: tokenAddr, symbol: symbolOf(tokenAddr) },
-    counterToken: { address: counterAddr, symbol: symbolOf(counterAddr) },
+    token: { address: tokenAddr, symbol: cleanSymbol(symbolOf(tokenAddr), tokenAddr) },
+    counterToken: { address: counterAddr, symbol: cleanSymbol(symbolOf(counterAddr), counterAddr) },
     window: { from, to },
     trades,
     candles,
     liquidity,
     liquidityCoverage,
-    source: { api: client.mode, fetchedAt: now, windowShortened, candleSeconds: candle.seconds },
+    source: { api: client.mode, fetchedAt: now, windowShortened, candleSeconds: candle.seconds, liveMarginSeconds: LIVE_MARGIN_SECONDS },
   };
 }

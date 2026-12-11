@@ -1,14 +1,24 @@
 /**
  * Text to speech through an OpenAI-compatible `/audio/speech` endpoint.
- * Audio comes back as raw 16-bit PCM (or an encoded file) and is returned as
- * mono 16-bit PCM samples with their sample rate.
+ * The answer has to be raw 16-bit PCM (content type audio/pcm); it is returned
+ * as mono 16-bit PCM samples with their sample rate. A service that sends an
+ * encoded file unless asked otherwise (OpenAI's own does) needs
+ * ONCOMMS_TTS_FORMAT=pcm, which is sent as `response_format`.
  */
 export interface VoiceOptions {
   baseUrl?: string;
   apiKey?: string;
   model?: string;
   voice?: string;
+  /** Sent as `response_format` when set. Leave unset for a service that returns raw PCM by default. */
+  format?: string;
   fetchImpl?: typeof fetch;
+  /** How long one request may take, in milliseconds. */
+  timeoutMs?: number;
+  /** How many times a line is asked for again after a 429, a 5xx or a network error. */
+  retries?: number;
+  /** First wait before a retry, in milliseconds. */
+  backoffMs?: number;
 }
 
 export interface Pcm {
@@ -29,21 +39,53 @@ function config(opts: VoiceOptions) {
   const apiKey = opts.apiKey ?? process.env.ONCOMMS_TTS_API_KEY ?? '';
   const model = opts.model ?? process.env.ONCOMMS_TTS_MODEL ?? 'fish-audio/drama-3';
   const voice = opts.voice ?? process.env.ONCOMMS_TTS_VOICE;
+  const format = opts.format ?? process.env.ONCOMMS_TTS_FORMAT;
   if (!apiKey) throw new Error('ONCOMMS_TTS_API_KEY is not set');
-  return { baseUrl, apiKey, model, voice };
+  return { baseUrl, apiKey, model, voice, format };
 }
 
-/** Speak one piece of text. */
+function sleep(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+/**
+ * Speak one piece of text. A request that stalls is cut off, and a failure
+ * that is likely to pass (rate limit, server error, dropped connection) is
+ * tried again a couple of times, so one bad moment at the speech service does
+ * not throw away a finished script.
+ */
 export async function speak(text: string, opts: VoiceOptions = {}): Promise<Pcm> {
   const c = config(opts);
-  const res = await (opts.fetchImpl ?? fetch)(`${c.baseUrl}/audio/speech`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${c.apiKey}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ model: c.model, input: text, ...(c.voice ? { voice: c.voice } : {}) }),
-  });
-  if (!res.ok) throw new Error(`Speech request failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
-  const type = res.headers.get('content-type') ?? '';
-  const bytes = Buffer.from(await res.arrayBuffer());
+  const retries = opts.retries ?? 2;
+  let type = '';
+  let bytes: Buffer;
+  for (let attempt = 0; ; attempt++) {
+    // What went wrong on this try, and whether asking again could help.
+    let failure: { error: Error; again: boolean };
+    try {
+      const res = await (opts.fetchImpl ?? fetch)(`${c.baseUrl}/audio/speech`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${c.apiKey}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ model: c.model, input: text, ...(c.voice ? { voice: c.voice } : {}), ...(c.format ? { response_format: c.format } : {}) }),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 30_000),
+      });
+      if (res.ok) {
+        type = res.headers.get('content-type') ?? '';
+        bytes = Buffer.from(await res.arrayBuffer());
+        break;
+      }
+      // A refused request (bad key, bad input) fails the same way every time.
+      failure = {
+        error: new Error(`Speech request failed (${res.status}): ${(await res.text()).slice(0, 300)}`),
+        again: res.status === 429 || res.status >= 500,
+      };
+    } catch (err) {
+      // The connection failed, stalled past the time limit, or the audio was cut short.
+      failure = { error: new Error(`Speech request failed (network error): ${err instanceof Error ? err.message : String(err)}`), again: true };
+    }
+    if (!failure.again || attempt >= retries) throw failure.error;
+    await sleep((opts.backoffMs ?? 1500) * 2 ** attempt);
+  }
   if (!type.startsWith('audio/pcm')) throw new Error(`Unexpected audio type from the speech service: ${type}`);
   const rate = Number(/rate=(\d+)/.exec(type)?.[1] ?? 24000);
   const channels = Number(/channels=(\d+)/.exec(type)?.[1] ?? 1);

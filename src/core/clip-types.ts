@@ -39,6 +39,8 @@ export interface ReportRef {
   /** The wallet that signed it. */
   wallet: string;
   slot: number;
+  /** The block time of the report, epoch seconds: the moment the hashes were fixed. Reports written before this was kept have none. */
+  time?: number;
 }
 
 /** Everything the player and the renderer need to show one clip. */
@@ -54,7 +56,10 @@ export interface ClipData {
   /** Audio file, relative to the site root. */
   audio: string;
   durationSeconds: number;
-  hashes: { record: string; events: string };
+  /** `lines` is the hash of the captions with their event ids; clips made before it existed have none. */
+  hashes: { record: string; events: string; lines?: string };
+  /** The detector and number-check version this clip was made with. Absent means version 1. */
+  detector?: 2;
   source: string;
   /** True when the audio has the crowd mixed under the voice. */
   crowd?: boolean;
@@ -62,20 +67,31 @@ export interface ClipData {
   report?: ReportRef;
 }
 
+/** The share of a line during which the chart waits at that line's event before moving on. */
+const DWELL = 0.7;
+
 /**
  * Which moment of the match the chart has reached at a given audio time.
- * The chart reaches each event as its line begins, and moves evenly between.
+ * The chart is at each event when its line begins and waits there for most of
+ * the line, then travels to the next event while the line finishes. A clip
+ * whose first line starts at once opens on that line's event.
  */
 export function windowTimeAt(clip: ClipData, audioSeconds: number): number {
-  const anchors: [number, number][] = [[0, clip.window.from]];
-  for (const l of clip.lines) {
+  const { from, to } = clip.window;
+  const inWindow = (ts: number): number => Math.min(to, Math.max(from, ts));
+  const first = clip.lines[0];
+  const anchors: [number, number][] = [[0, first && first.start <= 0 ? inWindow(first.ts) : from]];
+  // Keep both axes moving forward.
+  const add = (audio: number, ts: number): void => {
     const prev = anchors[anchors.length - 1]!;
-    // Keep both axes moving forward.
-    anchors.push([Math.max(prev[0] + 0.001, l.start), Math.max(prev[1], l.ts)]);
+    anchors.push([Math.max(prev[0] + 0.001, audio), Math.max(prev[1], inWindow(ts))]);
+  };
+  for (const l of clip.lines) {
+    add(l.start, l.ts);
+    add(l.start + Math.max(0, l.end - l.start) * DWELL, l.ts);
   }
-  const lastTs = anchors[anchors.length - 1]![1];
-  anchors.push([Math.max(anchors[anchors.length - 1]![0] + 0.001, clip.durationSeconds - 1), Math.max(lastTs, clip.window.to)]);
-  if (audioSeconds <= 0) return clip.window.from;
+  add(Math.max(clip.durationSeconds - 1, clip.lines[clip.lines.length - 1]?.end ?? 0), to);
+  if (audioSeconds <= 0) return anchors[0]![1];
   for (let i = 1; i < anchors.length; i++) {
     const [a0, w0] = anchors[i - 1]!;
     const [a1, w1] = anchors[i]!;

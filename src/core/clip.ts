@@ -1,6 +1,7 @@
 import { hashOf, sig } from './canonical';
-import { detect, withoutPriceOutliers } from './detect';
-import { sortTrades } from './record';
+import { detect, detectorVersionOf, withoutPriceOutliers } from './detect';
+import { withoutPriceOutliersV1 } from './detect-v1';
+import { sortTrades } from './order';
 import type { Script } from './script';
 import type { ClipBar, ClipData, ClipLine } from './clip-types';
 import type { TradeRecord } from './types';
@@ -30,7 +31,9 @@ export function buildBars(record: TradeRecord): { bars: ClipBar[]; barSeconds: n
   const { from, to } = chartWindow(record);
   const barSeconds = Math.max(1, Math.ceil((to - from + 1) / TARGET_BARS));
   const win = sortTrades(record.trades).filter((t) => t.ts >= from && t.ts <= to);
-  const priced = new Set(withoutPriceOutliers(win.filter((t) => !t.anomalous)).map((t) => t.id));
+  // The same price filter the record's detector uses, so the chart and the events agree.
+  const confirmed = detectorVersionOf(record) === 1 ? withoutPriceOutliersV1 : withoutPriceOutliers;
+  const priced = new Set(confirmed(win.filter((t) => !t.anomalous)).map((t) => t.id));
   const count = Math.ceil((to - from + 1) / barSeconds);
   const buyers = new Set<string>();
   const sellers = new Set<string>();
@@ -60,6 +63,15 @@ export function buildBars(record: TradeRecord): { bars: ClipBar[]; barSeconds: n
     bars.push(bar);
   }
   return { bars, barSeconds };
+}
+
+/**
+ * Hash of what a clip says: each line's event id and caption, in order. With
+ * this in the match report, a caption cannot be changed afterwards without
+ * the change showing.
+ */
+export function linesHash(lines: { eventId: string; caption: string }[]): string {
+  return hashOf(lines.map((l) => [l.eventId, l.caption]));
 }
 
 /** Put a record, its script and the voiced timings together into one clip. */
@@ -102,8 +114,10 @@ export function buildClip(id: string, record: TradeRecord, script: Script, timin
     lines,
     audio,
     durationSeconds: sig(audioEnd + TAIL_SECONDS, 6),
-    hashes: { record: list.recordHash, events: hashOf(list) },
+    // Clips of version 1 records are rebuilt exactly as they were first made, without the newer fields.
+    hashes: { record: list.recordHash, events: hashOf(list), ...(list.detector ? { lines: linesHash(lines) } : {}) },
     source: record.source.api,
+    ...(list.detector ? { detector: list.detector } : {}),
   };
 }
 

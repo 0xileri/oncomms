@@ -5,6 +5,9 @@
  *
  * Reads samples/<name>/clip.json and records/<name>.json, sends the memo
  * transaction from the On Comms wallet, and saves where it landed in the clip.
+ * A clip that already has a report is left alone unless --force is given,
+ * which writes a second report and says so. Clips made on the site get their
+ * report from the server, which also tries again when a write fails.
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import type { ClipData } from '../core/clip-types';
@@ -30,6 +33,11 @@ const record = JSON.parse(await readFile(`records/${name}.json`, 'utf8')) as Tra
 if (clip.report && !args.force) {
   console.log(`Already onchain: ${explorerUrl(clip.report)}`);
   process.exit(0);
+}
+if (clip.report) {
+  // A second report does not replace the first: both stay onchain, and the clip is pointed at the new one.
+  console.log(`This clip already has a match report: ${explorerUrl(clip.report)}`);
+  console.log('Writing a new one because of --force. The clip will point at the new report; the hashes are fixed from its block time, not the old one’s.');
 }
 clip.report = await writeReport(memoFor(clip, record.window), wallet);
 await writeFile(file, JSON.stringify(clip, null, 1) + '\n');

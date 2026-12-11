@@ -7,9 +7,15 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> {
   const { id } = await params;
   const url = new URL(request.url);
-  const format = url.searchParams.get('format') === 'landscape' ? 'landscape' : 'portrait';
+  const format = url.searchParams.get('format') ?? 'portrait';
+  if (format !== 'portrait' && format !== 'landscape') {
+    return Response.json({ error: 'The format is portrait or landscape.' }, { status: 400 });
+  }
   const file = await clipFile(id, `${format}.mp4`);
-  if (!file) return new Response('This video is not rendered yet.', { status: 404 });
+  if (!file) {
+    const known = (await getClip(id)) !== null;
+    return Response.json({ error: known ? 'This video is not rendered yet.' : 'No such clip.' }, { status: 404 });
+  }
   let name: string | undefined;
   if (url.searchParams.get('download')) {
     const clip = await getClip(id);

@@ -13,6 +13,7 @@
  * NFT) are not covered: the result says so and no event is made up.
  */
 import bs58 from 'bs58';
+import { cmp, middleTrade, sortTrades, toBlocks, withoutPriceOutliers } from './order';
 import type { LiquidityEvent, Trade } from './types';
 
 /** Limits that keep a clip fast. When one is hit, the result is "not covered", never a partial list. */
@@ -51,21 +52,47 @@ interface SignatureInfo {
   err: unknown;
 }
 
-export async function rpcCall<T>(rpc: string, method: string, params: unknown[], deadline = Infinity): Promise<T> {
+/** No single RPC request may take longer than this. */
+const RPC_REQUEST_MS = 15_000;
+/** How many times a request that failed on the network is sent again. */
+const RPC_NETWORK_RETRIES = 2;
+
+/**
+ * One JSON-RPC call. `deadline` is a wall-clock time in milliseconds: the
+ * call, its waits and its retries all end by then, and a connection that
+ * stalls is cut off instead of being waited on.
+ */
+export async function rpcCall<T>(rpc: string, method: string, params: unknown[], deadline = Infinity, fetchImpl: typeof fetch = fetch): Promise<T> {
+  let networkErrors = 0;
   for (let attempt = 0; ; attempt++) {
-    if (Date.now() > deadline) throw new Error('Solana RPC took too long');
-    const res = await fetch(rpc, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
-    });
-    // The public RPC limits requests per 10 seconds: wait and try again.
-    if (res.status === 429 && attempt < 9) {
-      await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+    const left = deadline - Date.now();
+    if (left <= 0) throw new Error('Solana RPC took too long');
+    let res: Response;
+    let body: { result?: T; error?: { message: string } } | null = null;
+    try {
+      res = await fetchImpl(rpc, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+        signal: AbortSignal.timeout(Math.min(RPC_REQUEST_MS, left)),
+      });
+      // The body is read here so a stall while it downloads is cut off too.
+      if (res.ok) body = (await res.json()) as { result?: T; error?: { message: string } };
+    } catch (err) {
+      if (Date.now() >= deadline) throw new Error('Solana RPC took too long');
+      if (networkErrors >= RPC_NETWORK_RETRIES) {
+        throw new Error(`Solana RPC could not be reached (network error): ${err instanceof Error ? err.message : String(err)}`);
+      }
+      networkErrors++;
+      await new Promise((r) => setTimeout(r, Math.min(500 * networkErrors, Math.max(0, deadline - Date.now()))));
       continue;
     }
-    if (!res.ok) throw new Error(`Solana RPC answered ${res.status}`);
-    const body = (await res.json()) as { result?: T; error?: { message: string } };
+    // The public RPC limits requests per 10 seconds: wait and try again.
+    if (res.status === 429 && attempt < 9) {
+      await new Promise((r) => setTimeout(r, Math.min(700 * (attempt + 1), Math.max(0, deadline - Date.now()))));
+      continue;
+    }
+    if (!res.ok || !body) throw new Error(`Solana RPC answered ${res.status}`);
     if (body.error) throw new Error(`Solana RPC: ${body.error.message}`);
     return body.result as T;
   }
@@ -206,12 +233,35 @@ export interface LiquidityOptions {
 }
 
 /**
+ * The token's price just before a given second, for valuing a liquidity move.
+ *
+ * Only prices the rest of the pipeline would quote are used: trades flagged
+ * as anomalous and single prints no nearby trade agrees with are left out.
+ * The price is the middle price of the last block that ended before the
+ * move's second. Trades in the move's own second are not used, because there
+ * is no telling which of them came before it; a move itself shifts the price.
+ * When no trade precedes the move, the first priced block stands in.
+ */
+export function pricer(trades: Trade[]): (ts: number) => number {
+  const clean = sortTrades(trades).filter((t) => !t.anomalous);
+  const blocks = toBlocks(withoutPriceOutliers(clean)).map((b) => ({ ts: b.ts, price: middleTrade(b.trades).priceUsd }));
+  return (ts: number): number => {
+    let price = blocks[0]?.price ?? 0;
+    for (const b of blocks) {
+      if (b.ts >= ts) break;
+      price = b.price;
+    }
+    return price;
+  };
+}
+
+/**
  * Read liquidity adds, removals and LP burns for a pool and window from the
  * LP mint's transaction history.
  *
- * USD value of an add or a removal: the picked token's side at the last trade
- * price before it, times two, because a deposit to these pools is always equal
- * value on both sides.
+ * USD value of an add or a removal: the picked token's side at the price just
+ * before it (see `pricer`), times two, because a deposit to these pools is
+ * always equal value on both sides.
  */
 export async function readLiquidity(rpc: string, opts: LiquidityOptions): Promise<LiquidityRead> {
   const deadline = Date.now() + (opts.timeoutMs ?? 20_000);
@@ -274,14 +324,7 @@ export async function readLiquidity(rpc: string, opts: LiquidityOptions): Promis
     }
   }
 
-  const priceAt = (ts: number): number => {
-    let price = opts.trades[0]?.priceUsd ?? 0;
-    for (const t of opts.trades) {
-      if (t.ts > ts) break;
-      price = t.priceUsd;
-    }
-    return price;
-  };
+  const priceAt = pricer(opts.trades);
 
   const events: LiquidityEvent[] = [];
   for (const s of inWindow) {
@@ -297,7 +340,7 @@ export async function readLiquidity(rpc: string, opts: LiquidityOptions): Promis
       events.push({ sig: s.signature, ts: s.blockTime, wallet: e.wallet, kind: e.kind, usd: sig6(2 * tokenAmount * priceAt(s.blockTime)), source: 'rpc', tokenAmount });
     }
   }
-  events.sort((a, b) => a.ts - b.ts || (a.sig < b.sig ? -1 : 1));
+  events.sort((a, b) => a.ts - b.ts || cmp(a.sig, b.sig));
   return { covered: true, lpMint: accounts.lpMint, events };
 }
 

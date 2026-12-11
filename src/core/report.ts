@@ -1,6 +1,6 @@
 /**
- * The match report: a clip's two hashes written to Solana in a memo
- * transaction, and the checks that read it and the trades back from the chain.
+ * The match report: a clip's hashes written to Solana in a memo transaction,
+ * and the checks that read it and the trades back from the chain.
  */
 import { Connection, Keypair, PublicKey, Transaction, TransactionInstruction, sendAndConfirmTransaction } from '@solana/web3.js';
 import bs58 from 'bs58';
@@ -12,6 +12,15 @@ export type { ReportRef } from './clip-types';
 export const MEMO_PROGRAM = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr');
 
 export type Cluster = 'devnet' | 'mainnet-beta';
+
+/**
+ * The wallet that writes match reports for the On Comms site, and the cluster
+ * it writes them to. `npm run verify` holds a report to these two, not to
+ * what the clip says about itself. Someone running their own copy of the site
+ * with another wallet passes it to verify with --wallet.
+ */
+export const ONCOMMS_WALLET = 'E3PsBDn26EYavoxU72EdrF68tqM6kUsdrJ4cFmjzHmnZ';
+export const ONCOMMS_CLUSTER: Cluster = 'mainnet-beta';
 
 /** What the memo says. Keys are short: a memo is limited in size. */
 export interface ReportMemo {
@@ -26,13 +35,49 @@ export interface ReportMemo {
   record: string;
   /** SHA-256 of the canonical event list. */
   events: string;
+  /** SHA-256 of the captions with their event ids, in order. Reports written before captions were hashed have none. */
+  lines?: string;
   /** Present on the second memo, signed by the person who made the clip. */
   signed?: 'author';
 }
 
-/** The memo for a clip. */
+/**
+ * The memo for a clip. The keys are always in this order: a report that may
+ * already be onchain is looked for by its exact text.
+ */
 export function memoFor(clip: ClipData, window: { from: number; to: number }): ReportMemo {
-  return { app: 'oncomms', v: 1, pool: clip.pool.address, from: window.from, to: window.to, record: clip.hashes.record, events: clip.hashes.events };
+  return {
+    app: 'oncomms',
+    v: 1,
+    pool: clip.pool.address,
+    from: window.from,
+    to: window.to,
+    record: clip.hashes.record,
+    events: clip.hashes.events,
+    ...(clip.hashes.lines ? { lines: clip.hashes.lines } : {}),
+  };
+}
+
+/** The author's memo: the report's memo, marked as signed by the person who made the clip. */
+export function authorMemo(memo: ReportMemo): ReportMemo {
+  return { ...memo, signed: 'author' };
+}
+
+/**
+ * Why a memo read from the chain is not a report on this clip, or null when
+ * it is one. `as` says which memo is expected: the site's report or the
+ * author's signature. A clip made before captions were hashed has no caption
+ * hash to compare, and its memo may not carry one.
+ */
+export function memoProblem(memo: ReportMemo, clip: Pick<ClipData, 'pool' | 'hashes'>, as: 'report' | 'author'): string | null {
+  if (memo.app !== 'oncomms') return 'it is not an On Comms memo';
+  if (as === 'author' && memo.signed !== 'author') return 'it is not marked as an author signature';
+  if (as === 'report' && memo.signed !== undefined) return 'it is an author signature, not a match report';
+  if (memo.record !== clip.hashes.record) return 'its trade record hash is not this clip’s';
+  if (memo.events !== clip.hashes.events) return 'its event list hash is not this clip’s';
+  if (memo.pool !== clip.pool.address) return 'it names another pool';
+  if (memo.lines !== clip.hashes.lines) return clip.hashes.lines ? 'its caption hash is not this clip’s' : 'it carries a caption hash and this clip has none';
+  return null;
 }
 
 export function cluster(): Cluster {
@@ -42,6 +87,17 @@ export function cluster(): Cluster {
 export function rpcUrl(c: Cluster): string {
   if (c === 'mainnet-beta') return process.env.SOLANA_MAINNET_RPC_URL ?? 'https://api.mainnet-beta.solana.com';
   return process.env.SOLANA_DEVNET_RPC_URL ?? 'https://api.devnet.solana.com';
+}
+
+/** How long one RPC request may take. */
+const RPC_REQUEST_MS = 20_000;
+
+/** A connection whose requests are cut off when the node stalls, instead of being waited on. */
+function connect(c: Cluster): Connection {
+  return new Connection(rpcUrl(c), {
+    commitment: 'confirmed',
+    fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(RPC_REQUEST_MS) }),
+  });
 }
 
 /** The On Comms wallet, from ONCOMMS_WALLET_SECRET (base58 secret key). Null when not set. */
@@ -57,15 +113,20 @@ export function explorerUrl(ref: { cluster: Cluster; signature: string }): strin
 
 /** Write the match report. Returns where it landed. */
 export async function writeReport(memo: ReportMemo, wallet: Keypair, c: Cluster = cluster()): Promise<ReportRef> {
-  const connection = new Connection(rpcUrl(c), 'confirmed');
+  const connection = connect(c);
   const instruction = new TransactionInstruction({
     programId: MEMO_PROGRAM,
     keys: [{ pubkey: wallet.publicKey, isSigner: true, isWritable: false }],
     data: Buffer.from(JSON.stringify(memo), 'utf8'),
   });
   const signature = await sendAndConfirmTransaction(connection, new Transaction().add(instruction), [wallet], { commitment: 'confirmed' });
-  const tx = await connection.getTransaction(signature, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 });
-  return { cluster: c, signature, wallet: wallet.publicKey.toBase58(), slot: tx?.slot ?? 0 };
+  // A node can confirm a transaction a moment before it can return it: ask a few times for its slot and time.
+  let tx = null;
+  for (let attempt = 0; attempt < 4 && !tx; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, 1000 * attempt));
+    tx = await connection.getTransaction(signature, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 }).catch(() => null);
+  }
+  return { cluster: c, signature, wallet: wallet.publicKey.toBase58(), slot: tx?.slot ?? 0, ...(tx?.blockTime ? { time: tx.blockTime } : {}) };
 }
 
 /**
@@ -74,12 +135,12 @@ export async function writeReport(memo: ReportMemo, wallet: Keypair, c: Cluster 
  * Returned unsigned, base64, for the author's wallet to sign and send.
  */
 export async function prepareAuthorTx(memo: ReportMemo, author: string, c: Cluster): Promise<string> {
-  const connection = new Connection(rpcUrl(c), 'confirmed');
+  const connection = connect(c);
   const payer = new PublicKey(author);
   const instruction = new TransactionInstruction({
     programId: MEMO_PROGRAM,
     keys: [{ pubkey: payer, isSigner: true, isWritable: false }],
-    data: Buffer.from(JSON.stringify({ ...memo, signed: 'author' } satisfies ReportMemo), 'utf8'),
+    data: Buffer.from(JSON.stringify(authorMemo(memo)), 'utf8'),
   });
   const tx = new Transaction().add(instruction);
   tx.feePayer = payer;
@@ -89,34 +150,50 @@ export async function prepareAuthorTx(memo: ReportMemo, author: string, c: Clust
 
 export interface ReportOnChain {
   memo: ReportMemo;
-  /** Wallets that signed the transaction. */
+  /** Wallets that signed the transaction. The first one paid for it. */
   signers: string[];
+  /** The signers the memo instruction itself names: the memo program checks that each of them signed. */
+  memoSigners: string[];
   slot: number;
   blockTime: number | null;
 }
 
-/** Read a match report back from the chain. Throws if the transaction is not one. */
-export async function readReport(ref: { cluster: Cluster; signature: string }): Promise<ReportOnChain> {
-  const connection = new Connection(rpcUrl(ref.cluster), 'confirmed');
-  const tx = await connection.getTransaction(ref.signature, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 });
+/**
+ * Read a match report back from the chain. Throws if the transaction is not
+ * one. A public node now and then answers that it has no such transaction
+ * when it does: `tries` is how many times to ask before believing that.
+ */
+export async function readReport(ref: { cluster: Cluster; signature: string }, tries = 1): Promise<ReportOnChain> {
+  const connection = connect(ref.cluster);
+  let tx = null;
+  for (let attempt = 0; attempt < tries && !tx; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, 1500 * attempt));
+    tx = await connection.getTransaction(ref.signature, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 });
+  }
   if (!tx) throw new Error(`Transaction ${ref.signature} was not found on ${ref.cluster}`);
   if (tx.meta?.err) throw new Error(`Transaction ${ref.signature} failed onchain`);
   const message = tx.transaction.message;
   const keys = message.getAccountKeys();
+  const signers: string[] = [];
+  for (let i = 0; i < message.header.numRequiredSignatures; i++) signers.push(keys.get(i)!.toBase58());
   let memo: ReportMemo | null = null;
+  let memoSigners: string[] = [];
   for (const ix of message.compiledInstructions) {
     if (!keys.get(ix.programIdIndex)?.equals(MEMO_PROGRAM)) continue;
     try {
       const parsed = JSON.parse(Buffer.from(ix.data).toString('utf8')) as ReportMemo;
-      if (parsed.app === 'oncomms') memo = parsed;
+      if (parsed !== null && typeof parsed === 'object' && parsed.app === 'oncomms') {
+        memo = parsed;
+        memoSigners = ix.accountKeyIndexes.filter((i) => i < message.header.numRequiredSignatures).map((i) => keys.get(i)!.toBase58());
+      }
     } catch {
       // Not our memo.
     }
   }
   if (!memo) throw new Error(`Transaction ${ref.signature} carries no On Comms match report`);
-  const signers: string[] = [];
-  for (let i = 0; i < message.header.numRequiredSignatures; i++) signers.push(keys.get(i)!.toBase58());
-  return { memo, signers, slot: tx.slot, blockTime: tx.blockTime ?? null };
+  // A node can return a transaction without its time: ask for the time of its slot before giving up on it.
+  const blockTime = tx.blockTime ?? (await connection.getBlockTime(tx.slot).catch(() => null));
+  return { memo, signers, memoSigners, slot: tx.slot, blockTime };
 }
 
 export interface TradeCheck {
@@ -145,23 +222,40 @@ interface RpcTransaction {
  */
 async function fetchTransaction(rpc: string, signature: string): Promise<RpcTransaction | null> {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(rpc, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'getTransaction',
-        params: [signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }],
-      }),
-    });
+    let res: Response;
+    let body: { result?: RpcTransaction | null; error?: { message: string } } | null = null;
+    try {
+      res = await fetch(rpc, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'getTransaction',
+          params: [signature, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }],
+        }),
+        // A connection that stalls is cut off instead of being waited on.
+        signal: AbortSignal.timeout(RPC_REQUEST_MS),
+      });
+      if (res.ok) body = (await res.json()) as { result?: RpcTransaction | null; error?: { message: string } };
+    } catch (err) {
+      if (attempt < 2) {
+        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+        continue;
+      }
+      throw new Error(`Solana RPC could not be reached (network error): ${err instanceof Error ? err.message : String(err)}`);
+    }
     if (res.status === 429 && attempt < 4) {
       await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
       continue;
     }
-    if (!res.ok) throw new Error(`Solana RPC answered ${res.status}`);
-    const body = (await res.json()) as { result?: RpcTransaction | null; error?: { message: string } };
+    if (!res.ok || !body) throw new Error(`Solana RPC answered ${res.status}`);
     if (body.error) throw new Error(`Solana RPC: ${body.error.message}`);
+    // A public node now and then says it has no such transaction when it does: ask twice more before believing it.
+    if (!body.result && attempt < 2) {
+      await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      continue;
+    }
     return body.result ?? null;
   }
 }
@@ -184,8 +278,6 @@ export async function checkTrade(rpc: string, trade: Trade, pool: string, tokenM
   const signers = tx.transaction.message.accountKeys.filter((k) => k.signer).map((k) => k.pubkey);
   checks.push({ name: 'sender', ok: signers.includes(trade.wallet), detail: `signed by ${signers.map((k) => k.slice(0, 6) + '…').join(', ')}` });
 
-  // The record may hold several swaps from this one transaction; compare their net.
-  const recorded = tradesInTx.reduce((n, t) => n + (t.side === 'buy' ? t.tokenAmount : -t.tokenAmount), 0);
   const change = (owner: string): number | null => {
     const of = (list: RpcTokenBalance[] | undefined): RpcTokenBalance[] => (list ?? []).filter((b) => b.mint === tokenMint && b.owner === owner);
     const pre = of(tx.meta?.preTokenBalances);
@@ -199,10 +291,33 @@ export async function checkTrade(rpc: string, trade: Trade, pool: string, tokenM
   const poolChange = change(pool);
   const moved = poolChange !== null ? -poolChange : change(trade.wallet) ?? 0;
   const where = poolChange !== null ? "the pool's balance" : "the sender's balance";
-  const sameDirection = recorded === 0 ? Math.abs(moved) < 1e-9 : Math.sign(moved) === Math.sign(recorded);
-  checks.push({ name: 'direction', ok: sameDirection, detail: `${where} says ${moved >= 0 ? 'buy' : 'sell'}, record says net ${recorded >= 0 ? 'buy' : 'sell'}` });
-  const off = recorded === 0 ? 0 : Math.abs(moved - recorded) / Math.abs(recorded);
-  checks.push({ name: 'amount', ok: off <= 0.001, detail: `${where} moved ${moved}, record ${recorded}` });
+  // The record may hold several swaps from this one transaction; their net is compared.
+  checks.push(...amountChecks(moved, tradesInTx, where));
 
   return { sig: trade.sig, ok: checks.every((c) => c.ok), checks };
+}
+
+/** How far the chain may differ from the record, as a share of the tokens the recorded swaps moved. */
+const AMOUNT_TOLERANCE = 0.001;
+
+/**
+ * Compare what a transaction moved on the chain (positive: out of the pool, a
+ * buy) with the swaps the record holds for it. The allowed difference is a
+ * share of everything those swaps moved, not of their net: a transaction that
+ * buys and sells nearly the same amount leaves a small net, and the fees on
+ * the full amounts would be a large share of it. For a transaction with one
+ * swap the two are the same number.
+ */
+export function amountChecks(moved: number, tradesInTx: Pick<Trade, 'side' | 'tokenAmount'>[], where: string): TradeCheck['checks'] {
+  const recorded = tradesInTx.reduce((n, t) => n + (t.side === 'buy' ? t.tokenAmount : -t.tokenAmount), 0);
+  const gross = tradesInTx.reduce((n, t) => n + Math.abs(t.tokenAmount), 0);
+  // Never zero, so a record of nothing still matches a balance that did not move.
+  const limit = Math.max(AMOUNT_TOLERANCE * gross, 1e-9);
+  const off = Math.abs(moved - recorded);
+  // A net within the allowed difference has no direction to compare.
+  const sameDirection = Math.sign(moved) === Math.sign(recorded) || Math.abs(recorded) <= limit;
+  return [
+    { name: 'direction', ok: sameDirection, detail: `${where} says ${moved >= 0 ? 'buy' : 'sell'}, record says net ${recorded >= 0 ? 'buy' : 'sell'}` },
+    { name: 'amount', ok: off <= limit, detail: `${where} moved ${moved}, record ${recorded}${tradesInTx.length > 1 ? ` net of ${tradesInTx.length} swaps moving ${gross}` : ''}` },
+  ];
 }

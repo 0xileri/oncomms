@@ -30,6 +30,8 @@ function record(trades: Trade[], extra: Partial<TradeRecord> = {}): TradeRecord 
   const ts = trades.map((t) => t.ts);
   return {
     version: 1,
+    // The current detector. Records with no such field are read with version 1: see "recorded windows".
+    detector: 2,
     network: 'solana',
     pool: { address: 'Pool1111', name: 'TEST / SOL', dex: 'pumpswap', createdAt: null },
     token: { address: TOKEN, symbol: 'TEST' },
@@ -88,6 +90,18 @@ describe('side normalisation', () => {
 
   it('drops a trade that does not involve the picked token', () => {
     expect(normaliseTrade(raw(SOL, 'Other', 'buy'), TOKEN)).toBeNull();
+  });
+
+  it('drops a trade with no price, which would make every move measured from it NaN or Infinity', () => {
+    for (const price of ['0', '', '-1', 'abc']) {
+      const r = raw(TOKEN, SOL, 'sell');
+      r.attributes.price_from_in_usd = price;
+      expect(normaliseTrade(r, TOKEN), `price "${price}"`).toBeNull();
+    }
+    const negative = raw(TOKEN, SOL, 'sell');
+    negative.attributes.volume_in_usd = '-5';
+    expect(normaliseTrade(negative, TOKEN)).toBeNull();
+    expect(normaliseTrade(raw(TOKEN, SOL, 'sell'), TOKEN)).not.toBeNull();
   });
 });
 

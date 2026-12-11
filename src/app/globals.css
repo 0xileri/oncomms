@@ -85,6 +85,11 @@ body {
   line-height: 1.5;
 }
 
+/* The hero stripes are sized from the viewport width, which counts the scrollbar. Without this they would add a few pixels of sideways scroll. */
+body {
+  overflow-x: clip;
+}
+
 a {
   color: inherit;
 }
@@ -105,6 +110,19 @@ p {
 ::selection {
   background: var(--accent);
   color: var(--accent-ink);
+}
+
+/* Text for screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .skip {
@@ -183,8 +201,16 @@ p {
   gap: var(--s2) var(--s5);
 }
 
-.foot-credit {
-  color: var(--text);
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s5);
+}
+
+.foot .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }
 
 /* ---------- Shared pieces ---------- */
@@ -437,11 +463,12 @@ p {
   border-color: var(--text);
 }
 
+/* Hover darkens the border. Focus adds the same ink outline every other control gets. */
 .call-input:focus-visible,
 .call-select:focus-visible {
-  outline: none;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
   border-color: var(--text);
-  box-shadow: var(--ring);
   border-radius: var(--r-md);
 }
 
@@ -516,7 +543,7 @@ p {
   padding: 0 var(--s3);
   background: transparent;
   color: var(--text);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--edge);
   border-radius: var(--r-sm);
   font: inherit;
   font-size: var(--fs-sm);
@@ -531,7 +558,7 @@ p {
 }
 
 .chip:hover {
-  border-color: var(--edge);
+  border-color: var(--text);
   background: var(--surface);
 }
 
@@ -557,9 +584,11 @@ p {
   color: var(--dim);
 }
 
+/* A placeholder while the list loads: not a control, so it keeps a faint edge. */
 .chip-ghost {
   width: 168px;
   border-style: dashed;
+  border-color: var(--rule);
   cursor: default;
 }
 
@@ -577,12 +606,119 @@ p {
   top: var(--s5);
 }
 
+/*
+ * The video and its control bar. The width is capped by the viewport height as well as by
+ * the column, so the whole 9:16 player and its controls fit on a laptop screen.
+ */
 .player {
-  border: 1px solid var(--rule);
+  --player-bar: 66px;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, max(180px, calc((100vh - var(--s5) * 2 - var(--player-bar) - 2px) * 9 / 16)));
+  max-width: 390px;
+  margin-inline: auto;
+  border: 1px solid var(--edge);
   border-radius: var(--r-lg);
   overflow: hidden;
-  background: var(--bg);
+  background: var(--text);
   box-shadow: var(--lift);
+}
+
+@supports (height: 100dvh) {
+  .player {
+    width: min(100%, max(180px, calc((100dvh - var(--s5) * 2 - var(--player-bar) - 2px) * 9 / 16)));
+  }
+}
+
+.player-video {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  background: var(--bg);
+}
+
+/* Controls: beige on a solid ink bar, with the seek line across the top. */
+.player-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: var(--s1);
+  min-height: var(--player-bar);
+  padding: var(--s2) var(--s2) 0;
+  background: var(--text);
+  color: var(--bg);
+}
+
+.player-seek {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  width: 100%;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.player-btn {
+  grid-row: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.player-btn:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.player-time {
+  grid-row: 2;
+  padding-left: var(--s1);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/*
+ * A short window (a phone held sideways) makes the player too narrow for the time between the
+ * buttons. It is hidden there, not squeezed: the seek line still shows and announces the position.
+ */
+@container (max-width: 250px) {
+  .player-time {
+    visibility: hidden;
+  }
+}
+
+/* On the ink bar the focus outline is lemon, since an ink one would not show. */
+.player-bar :focus-visible {
+  outline-color: var(--accent);
+  outline-offset: 1px;
+}
+
+.player:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.player:fullscreen .player-video {
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: auto;
+  background: var(--text);
 }
 
 @media (max-width: 700px) {
@@ -826,6 +962,12 @@ p {
   margin-bottom: 0;
 }
 
+/* The API path a row of the data block was fetched from. */
+.report-path {
+  display: block;
+  color: var(--dim);
+}
+
 .sign {
   display: grid;
   gap: var(--s3);
@@ -925,6 +1067,17 @@ p {
 
 .notice .btn {
   margin-top: var(--s5);
+}
+
+.notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s2);
+}
+
+.notice-note {
+  margin-top: var(--s3);
 }
 
 .steps {

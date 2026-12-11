@@ -1,9 +1,17 @@
 node_modules
 .next
 .git
+.github
 .env
 .env.*
 /data
+/clips
 remotion-bundle
 audio/*.wav
 *.log
+# Not needed to build, test or run the site. Leaving them out also keeps a
+# docs-only change from rebuilding the image layers.
+*.md
+docs
+*.tsbuildinfo
+next-env.d.ts

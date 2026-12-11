@@ -2,15 +2,21 @@ import type { Metadata, Viewport } from 'next';
 import { Archivo, Archivo_Black, IBM_Plex_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
+import { SITE_DESCRIPTION, SITE_URL } from './site';
 
 // Archivo Black is the display face of the rendered video, so the site uses the same one.
 const display = Archivo_Black({ weight: '400', subsets: ['latin'], variable: '--ff-display', display: 'swap' });
 const body = Archivo({ subsets: ['latin'], variable: '--ff-body', display: 'swap' });
 const mono = IBM_Plex_Mono({ weight: ['400', '500'], subsets: ['latin'], variable: '--ff-mono', display: 'swap' });
 
+// Link previews: every page gets these unless it sets its own. The picture comes from opengraph-image.tsx.
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'On Comms',
-  description: 'Football-style commentary clips for Solana tokens, where every line is a real onchain event.',
+  description: SITE_DESCRIPTION,
+  applicationName: 'On Comms',
+  openGraph: { type: 'website', siteName: 'On Comms', title: 'On Comms', description: SITE_DESCRIPTION },
+  twitter: { card: 'summary_large_image', title: 'On Comms', description: SITE_DESCRIPTION },
 };
 
 export const viewport: Viewport = {

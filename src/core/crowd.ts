@@ -101,6 +101,28 @@ export function crowdCues(clip: ClipData, list: EventList): CrowdCue[] {
 }
 
 /**
+ * The chart timing the first clips were mixed with: the chart reaches each
+ * event as its line begins and moves evenly between. Kept as it was; see
+ * crowdLevel.
+ */
+function firstChartTimeAt(clip: ClipData, audioSeconds: number): number {
+  const anchors: [number, number][] = [[0, clip.window.from]];
+  for (const l of clip.lines) {
+    const prev = anchors[anchors.length - 1]!;
+    anchors.push([Math.max(prev[0] + 0.001, l.start), Math.max(prev[1], l.ts)]);
+  }
+  const lastTs = anchors[anchors.length - 1]![1];
+  anchors.push([Math.max(anchors[anchors.length - 1]![0] + 0.001, clip.durationSeconds - 1), Math.max(lastTs, clip.window.to)]);
+  if (audioSeconds <= 0) return clip.window.from;
+  for (let i = 1; i < anchors.length; i++) {
+    const [a0, w0] = anchors[i - 1]!;
+    const [a1, w1] = anchors[i]!;
+    if (audioSeconds <= a1) return w0 + ((audioSeconds - a0) / (a1 - a0)) * (w1 - w0);
+  }
+  return clip.window.to;
+}
+
+/**
  * How loud the crowd is at each moment, 0 to 1: it follows the share of
  * traded value that was buying over the last few bars the chart has shown,
  * and drops to almost nothing during a quiet spell.
@@ -108,7 +130,10 @@ export function crowdCues(clip: ClipData, list: EventList): CrowdCue[] {
 export function crowdLevel(clip: ClipData, audioSeconds: number): number {
   const quiet = clip.lines.find((l) => l.type === 'quiet' && audioSeconds >= l.start && audioSeconds <= l.end + 0.5);
   if (quiet) return 0.08;
-  const now = windowTimeAt(clip, audioSeconds);
+  // A new clip's crowd follows the chart as the video shows it. The audio of
+  // clips made earlier was mixed with the chart timing of that day, and is
+  // mixed the same way again so it comes out sample for sample.
+  const now = clip.detector ? windowTimeAt(clip, audioSeconds) : firstChartTimeAt(clip, audioSeconds);
   const index = Math.min(clip.bars.length - 1, Math.max(0, Math.floor((now - clip.window.from) / clip.barSeconds)));
   let buy = 0;
   let sell = 0;
