@@ -1,5 +1,4 @@
 import { randomBytes } from 'node:crypto';
-import path from 'node:path';
 import { buildClip } from '../core/clip';
 import { loadCrowdSounds, mixCrowd } from '../core/crowd';
 import { CoinGeckoClient } from '../core/coingecko';
@@ -10,7 +9,7 @@ import { writeScript } from '../core/script';
 import { joinLines, speak, toWav, trimSilence } from '../core/voice';
 import { canRender, renderClip } from './render';
 import type { ClipData } from '../core/clip-types';
-import { clipFile, getClip, getStatus, madeDir, saveFile, saveStatus, type ClipStatus, type Stage, type VideoFormat } from './store';
+import { getClip, getStatus, saveFile, saveStatus, type ClipStatus, type Stage, type VideoFormat } from './store';
 
 const MIN_LINES = 3;
 const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -89,10 +88,9 @@ export async function currentStatus(id: string): Promise<ClipStatus | null> {
     await saveStatus(status);
     return status;
   }
-  // A sample's clip can change with a new deploy; its saved video is then out of date.
+  // A saved video goes out of date when a deploy changes a sample's clip, or changes how any video looks.
   const clip = await getClip(id);
-  const isSample = clip !== null && (await clipFile(id, 'clip.json')) !== path.join(madeDir(id), 'clip.json');
-  const stale = isSample && !status.sample && status.renderedFor !== versionOf(clip);
+  const stale = clip !== null && status.stage === 'done' && !status.sample && status.renderedFor !== versionOf(clip);
   if (((status.sample && status.video.portrait !== 'ready') || stale) && (await canRender())) {
     const now = Math.floor(Date.now() / 1000);
     const queued: ClipStatus = { ...status, sample: undefined, stage: 'rendering', message: 'Rendering the video', video: { portrait: 'pending', landscape: 'pending' }, createdAt: now };
@@ -142,8 +140,14 @@ async function drain(): Promise<void> {
   }
 }
 
+/**
+ * The look of the rendered video. Raise it whenever src/video/Clip.tsx changes what the video
+ * looks like, so MP4s rendered with the old look are rendered again the next time their clip is opened.
+ */
+const VIDEO_LOOK = 2;
+
 function versionOf(clip: ClipData): string {
-  return `${clip.hashes.events}:${clip.durationSeconds}${clip.crowd ? ':crowd' : ''}`;
+  return `${clip.hashes.events}:${clip.durationSeconds}${clip.crowd ? ':crowd' : ''}:look${VIDEO_LOOK}`;
 }
 
 async function renderBoth(status: ClipStatus, clip: ClipData): Promise<void> {
