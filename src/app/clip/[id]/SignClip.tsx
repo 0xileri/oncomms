@@ -106,7 +106,7 @@ export function SignClip({ id, canSign }: { id: string; canSign: boolean }) {
       <dt>Called by</dt>
       <dd className="sign">
         <span className="sign-note">
-          Made this clip? Sign its hashes with your wallet and it shows here as called by you. It is one memo transaction; your wallet shows the network fee before you approve.
+          Made this clip? Sign its hashes with your wallet and it shows here as called by you. It is one memo transaction; your wallet shows the network fee before you approve. Works with Phantom, Solflare or Backpack in this browser.
         </span>
         <button type="button" className="btn" onClick={sign} disabled={busy !== ''}>
           {busy || 'Sign this clip'}

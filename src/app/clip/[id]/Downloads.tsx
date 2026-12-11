@@ -58,6 +58,9 @@ export function Downloads({ id }: { id: string }) {
           </span>
         ) : null,
       )}
+      {video.portrait === 'pending' || video.landscape === 'pending' ? (
+        <p className="sub actions-note">Each video file takes about a minute to make. The buttons turn into downloads when they are ready.</p>
+      ) : null}
     </>
   );
 }

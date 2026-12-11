@@ -98,6 +98,10 @@ export function CallForm() {
       <p className="call-status error" role="alert">
         {error}
       </p>
+      <p className="hint">
+        The address is the long string on the token&rsquo;s page on a Solana explorer or DEX. Give a token and the clip covers its most liquid pool; give a pool to choose
+        one yourself.
+      </p>
       {trending === null || trending.length > 0 ? (
         <div className="trending">
           <p className="label label-live" id="trending-label">

@@ -461,6 +461,22 @@ p {
   margin-top: var(--s5);
 }
 
+/* A plain sentence that explains a control or a section to a first-time visitor. */
+.hint {
+  max-width: 68ch;
+  font-size: var(--fs-sm);
+  color: var(--dim);
+}
+
+.part-hint {
+  margin: calc(var(--s2) * -1) 0 var(--s5);
+}
+
+.report-note {
+  display: block;
+  margin-top: var(--s1);
+}
+
 .trending-note {
   margin-top: var(--s2);
   font-size: var(--fs-sm);

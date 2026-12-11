@@ -121,6 +121,7 @@ export function ClipView({ clip, startAt = 0, embedded = false }: { clip: ClipDa
 
         <section className="clip-part">
           <Part className="label">The commentary, line by line</Part>
+          <p className="hint part-hint">Pick a line to play the clip from there. Each tx link opens the trade behind that line on Solscan. Times are UTC.</p>
           <ol className="timeline">
             {clip.lines.map((l, i) => (
               <li key={l.eventId} className={`event${tone(l.type)}${i === active ? ' on' : ''}`} aria-current={i === active ? 'true' : undefined}>
@@ -146,6 +147,10 @@ export function ClipView({ clip, startAt = 0, embedded = false }: { clip: ClipDa
 
         <section className="clip-part">
           <Part className="label">Match report</Part>
+          <p className="hint part-hint">
+            The proof that this clip matches the trades. The trades and the list of moments are each reduced to a fingerprint (a hash) and written to Solana, so anyone can
+            check that nothing was changed afterwards.
+          </p>
           <dl className="report">
             <dt>Trade record hash (SHA-256)</dt>
             <dd>{clip.hashes.record}</dd>
@@ -170,6 +175,7 @@ export function ClipView({ clip, startAt = 0, embedded = false }: { clip: ClipDa
             <dt>Check it yourself</dt>
             <dd>
               npm run verify -- {origin}/clip/{clip.id}
+              <span className="sign-note report-note">Run this in a copy of the On Comms code. It recomputes both hashes and checks a sample of the trades against Solana.</span>
             </dd>
           </dl>
         </section>
