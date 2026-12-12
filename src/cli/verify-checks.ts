@@ -4,7 +4,7 @@
  * from the command so each one can be tested.
  */
 import { checkLine } from '../core/check';
-import { linesHash } from '../core/clip';
+import { buildBars, chartWindow, linesHash } from '../core/clip';
 import type { ClipData } from '../core/clip-types';
 import { factsFor } from '../core/facts';
 import type { Cluster, ReportOnChain } from '../core/report';
@@ -56,15 +56,25 @@ export function seeded(seed: number): () => number {
   };
 }
 
-/** The clip names the same pool and token as the record, and its window lies inside the record's. */
+/**
+ * The clip names the same pool and token as the record, and shows the window
+ * and the chart that the record gives: both are rebuilt from the record here
+ * and have to come out the same.
+ */
 export function checkClipAgainstRecord(clip: ClipData, record: TradeRecord): Finding {
   const problems: string[] = [];
   if (clip.pool.address !== record.pool.address) problems.push(`clip pool ${clip.pool.address}, record pool ${record.pool.address}`);
   if (clip.token.address !== record.token.address) problems.push(`clip token ${clip.token.address}, record token ${record.token.address}`);
   if (clip.token.symbol !== record.token.symbol) problems.push(`clip symbol ${clip.token.symbol}, record symbol ${record.token.symbol}`);
-  if (!(clip.window.from >= record.window.from && clip.window.to <= record.window.to && clip.window.from <= clip.window.to)) {
-    problems.push(`clip window ${clip.window.from}-${clip.window.to} is not inside the record's ${record.window.from}-${record.window.to}`);
+  if (clip.pool.name !== record.pool.name) problems.push(`clip pool name "${clip.pool.name}", record "${record.pool.name}"`);
+  if (clip.pool.dex !== record.pool.dex) problems.push(`clip exchange "${clip.pool.dex}", record "${record.pool.dex}"`);
+  if (clip.counterSymbol !== record.counterToken.symbol) problems.push(`clip names the other token "${clip.counterSymbol}", record "${record.counterToken.symbol}"`);
+  const window = chartWindow(record);
+  if (clip.window.from !== window.from || clip.window.to !== window.to) {
+    problems.push(`clip window ${clip.window.from}-${clip.window.to} is not the one the record gives, ${window.from}-${window.to}`);
   }
+  const chart = buildBars(record);
+  if (clip.barSeconds !== chart.barSeconds || JSON.stringify(clip.bars) !== JSON.stringify(chart.bars)) problems.push('the chart bars differ from the ones the record gives');
   return result(problems.length === 0, 'Clip names the pool, token and window of the record', problems.join('; '));
 }
 
@@ -90,6 +100,7 @@ export function checkLines(clip: ClipData, list: EventList): Finding {
     }
     seen.add(l.eventId);
   }
+  if (clip.lines.some((l, i) => i > 0 && l.ts < clip.lines[i - 1]!.ts)) problems.push('the lines are not in the order the events happened');
   return result(problems.length === 0, what, problems.join('; '));
 }
 

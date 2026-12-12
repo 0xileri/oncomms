@@ -56,6 +56,20 @@ describe('limits on new clips', () => {
     expect(reserve('b')).toEqual({ reason: expect.stringContaining('today') });
   });
 
+  it('stops tries that are given back at a total for the whole site, whoever makes them', async () => {
+    const { reserve, release } = await start({ CLIPS_PER_DAY: '2' });
+    // Ten tries a day for the site (five times the two clips), each from a new visitor and each given back.
+    for (let n = 0; n < 10; n++) {
+      const held = reserve(`visitor ${n}`);
+      if (!('key' in held)) throw new Error(`try ${n} was refused`);
+      release(held.key, 'both');
+    }
+    expect(reserve('one more visitor')).toEqual({ reason: expect.stringContaining('as many new clips as it can today') });
+    // A restart reads the same count back.
+    const again = await start({ CLIPS_PER_DAY: '2' });
+    expect('reason' in again.reserve('after a restart')).toBe(true);
+  });
+
   it('does not let tries that were given back go on for ever', async () => {
     const { reserve, release } = await start({ CLIPS_PER_VISITOR_PER_DAY: '1' });
     let refused = 0;

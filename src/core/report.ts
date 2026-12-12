@@ -204,6 +204,8 @@ export interface TradeCheck {
 }
 
 interface RpcTokenBalance {
+  /** Which of the transaction's accounts this balance is of. */
+  accountIndex?: number;
   mint: string;
   owner?: string;
   uiTokenAmount: { uiAmountString?: string };
@@ -264,9 +266,11 @@ async function fetchTransaction(rpc: string, signature: string): Promise<RpcTran
  * Check one recorded trade against the transaction on Solana mainnet:
  * it succeeded, has the recorded block time, touches the pool, was sent by
  * the recorded wallet, and moved the recorded amount of the picked token out
- * of the pool (a buy) or into it (a sell).
+ * of the pool (a buy) or into it (a sell). `vaults` are the pool's own token
+ * accounts for the picked token, for pools whose vaults are not owned by the
+ * pool address.
  */
-export async function checkTrade(rpc: string, trade: Trade, pool: string, tokenMint: string, tradesInTx: Trade[]): Promise<TradeCheck> {
+export async function checkTrade(rpc: string, trade: Trade, pool: string, tokenMint: string, tradesInTx: Trade[], vaults: string[] = []): Promise<TradeCheck> {
   const tx = await fetchTransaction(rpc, trade.sig);
   if (!tx) return { sig: trade.sig, ok: false, checks: [{ name: 'found', ok: false, detail: 'transaction not found on mainnet' }] };
   const checks: TradeCheck['checks'] = [];
@@ -278,8 +282,8 @@ export async function checkTrade(rpc: string, trade: Trade, pool: string, tokenM
   const signers = tx.transaction.message.accountKeys.filter((k) => k.signer).map((k) => k.pubkey);
   checks.push({ name: 'sender', ok: signers.includes(trade.wallet), detail: `signed by ${signers.map((k) => k.slice(0, 6) + '…').join(', ')}` });
 
-  const change = (owner: string): number | null => {
-    const of = (list: RpcTokenBalance[] | undefined): RpcTokenBalance[] => (list ?? []).filter((b) => b.mint === tokenMint && b.owner === owner);
+  const balanceChange = (mine: (b: RpcTokenBalance) => boolean): number | null => {
+    const of = (list: RpcTokenBalance[] | undefined): RpcTokenBalance[] => (list ?? []).filter((b) => b.mint === tokenMint && mine(b));
     const pre = of(tx.meta?.preTokenBalances);
     const post = of(tx.meta?.postTokenBalances);
     if (pre.length === 0 && post.length === 0) return null;
@@ -288,8 +292,11 @@ export async function checkTrade(rpc: string, trade: Trade, pool: string, tokenM
   };
   // What left the pool is what was bought. This holds even when the sender
   // passes the tokens on in the same transaction, as an arbitrage does.
-  const poolChange = change(pool);
-  const moved = poolChange !== null ? -poolChange : change(trade.wallet) ?? 0;
+  // The pool's tokens are in accounts owned by the pool, or, where the exchange's own authority owns them,
+  // in the vaults the pool account names.
+  const poolChange =
+    balanceChange((b) => b.owner === pool) ?? (vaults.length > 0 ? balanceChange((b) => b.accountIndex !== undefined && vaults.includes(all[b.accountIndex] ?? '')) : null);
+  const moved = poolChange !== null ? -poolChange : balanceChange((b) => b.owner === trade.wallet) ?? 0;
   const where = poolChange !== null ? "the pool's balance" : "the sender's balance";
   // The record may hold several swaps from this one transaction; their net is compared.
   checks.push(...amountChecks(moved, tradesInTx, where));
@@ -317,7 +324,7 @@ export function amountChecks(moved: number, tradesInTx: Pick<Trade, 'side' | 'to
   // A net within the allowed difference has no direction to compare.
   const sameDirection = Math.sign(moved) === Math.sign(recorded) || Math.abs(recorded) <= limit;
   return [
-    { name: 'direction', ok: sameDirection, detail: `${where} says ${moved >= 0 ? 'buy' : 'sell'}, record says net ${recorded >= 0 ? 'buy' : 'sell'}` },
+    { name: 'direction', ok: sameDirection, detail: `${where} ${moved === 0 ? 'did not move' : moved > 0 ? 'says buy' : 'says sell'}, record says net ${recorded >= 0 ? 'buy' : 'sell'}` },
     { name: 'amount', ok: off <= limit, detail: `${where} moved ${moved}, record ${recorded}${tradesInTx.length > 1 ? ` net of ${tradesInTx.length} swaps moving ${gross}` : ''}` },
   ];
 }

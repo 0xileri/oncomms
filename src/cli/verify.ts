@@ -37,7 +37,7 @@ import { PublicKey } from '@solana/web3.js';
 import { hashOf } from '../core/canonical';
 import type { ClipData } from '../core/clip-types';
 import { detect, detectorVersionOf } from '../core/detect';
-import { checkLiquidity, findPoolAccounts } from '../core/liquidity';
+import { checkLiquidity, findPoolAccounts, findTokenVaults } from '../core/liquidity';
 import { ONCOMMS_CLUSTER, ONCOMMS_WALLET, checkTrade, explorerUrl, memoProblem, readReport, rpcUrl, type Cluster } from '../core/report';
 import type { Trade, TradeRecord } from '../core/types';
 import { loadEnv, parseArgs } from './args';
@@ -178,11 +178,19 @@ for (const t of record.trades) bySig.set(t.sig, [...(bySig.get(t.sig) ?? []), t]
 const pick = pickTrades(record, clip, extra, seed);
 const mainnet = rpcUrl('mainnet-beta');
 let tradesChecked = 0;
+// The pool's own token accounts, for pools whose vaults the pool address does not own. Without them a
+// trade is still compared with the accounts the pool owns, and fails if there are none.
+let vaults: string[] = [];
+try {
+  vaults = await findTokenVaults(mainnet, record.pool.address, record.token.address, record.counterToken.address);
+} catch {
+  // Each trade check below says what it compared.
+}
 const checkTrades = async (sigs: string[]): Promise<void> => {
   for (const s of sigs) {
     const trades = bySig.get(s)!;
     try {
-      const result = await checkTrade(mainnet, trades[0]!, record.pool.address, record.token.address, trades);
+      const result = await checkTrade(mainnet, trades[0]!, record.pool.address, record.token.address, trades, vaults);
       tradesChecked++;
       const bad = result.checks.filter((c) => !c.ok);
       say(result.ok, `${trades[0]!.side} ${s.slice(0, 8)}… succeeded, block time, pool, sender, direction, amount`, bad.map((c) => `${c.name}: ${c.detail}`).join('; '));

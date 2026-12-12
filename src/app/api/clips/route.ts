@@ -1,3 +1,4 @@
+import { readSmallJson } from '../../../server/body';
 import { configProblems } from '../../../server/config';
 import { callTheMatch, validAddress } from '../../../server/pipeline';
 
@@ -34,12 +35,7 @@ export async function POST(request: Request): Promise<Response> {
   if (foreign) {
     return Response.json({ error: 'New clips can only be started from the On Comms site.' }, { status: 403 });
   }
-  let body: { address?: unknown; minutes?: unknown } | null;
-  try {
-    body = (await request.json()) as typeof body;
-  } catch {
-    body = null;
-  }
+  const body = (await readSmallJson(request)) as { address?: unknown; minutes?: unknown } | null;
   if (!body || typeof body !== 'object') {
     return Response.json({ error: 'Send JSON with an address and minutes.' }, { status: 400 });
   }

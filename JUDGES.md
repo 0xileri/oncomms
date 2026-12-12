@@ -31,8 +31,8 @@ What it checks. The clip and its trade record are read from this repo (or fetche
 
 1. The SHA-256 of the trade record equals the hash in the clip.
 2. Event detection, re-run on that record, gives an event list with the hash in the clip.
-3. The clip names the pool, token and window of the record.
-4. Each of the 7 commentary lines is one of the events the detector selected, used once, with that event's type, time and transactions.
+3. The clip names the pool, token and exchange of the record, and its window and chart bars, rebuilt from the record, come out the same.
+4. Each of the 7 commentary lines is one of the events the detector selected, used once, with that event's type, time and transactions, in the order the events happened.
 5. Every caption passes the number check (section 4) against the facts of its own event, re-derived from the record.
 6. The match report is on Solana mainnet, its memo carries the two hashes, the pool and the window, and it was signed by the On Comms wallet `E3PsBDn26EYavoxU72EdrF68tqM6kUsdrJ4cFmjzHmnZ`. The wallet and the cluster are constants in the code (`src/core/report.ts`), not values taken from the clip, so a clip that names another wallet or cluster fails.
 7. When the report was written, from its block time, and how long after the window closed. A report dated before the end of its window fails.
@@ -100,7 +100,7 @@ Open the memo transaction and read the same two values in its memo:
 
 The reports are on Solana **mainnet**, signed by the On Comms wallet `E3PsBDn26EYavoxU72EdrF68tqM6kUsdrJ4cFmjzHmnZ`.
 
-These three reports were written on 2026-12-10, about a day after the windows they cover, when the samples were prepared (`verify` prints the time). A clip made on the site gets its report within seconds of being made; the one in section 9 was written 26 seconds after its window closed.
+These three reports were written on 2026-12-10, 21 to 47 hours after the windows they cover, when the samples were prepared (`verify` prints the time). A clip made on the site normally gets its report within seconds of becoming playable. The one in section 9 (older code) was written 26 seconds after its window closed; the one in section 1 (current code, where the window ends 60 seconds before the request) 93 seconds after. Four older clips got theirs a day late; see Known limits.
 
 ## 3. Detection is deterministic
 
@@ -139,11 +139,26 @@ Added for new clips (detector version 2):
 - wording that relates one event to another is rejected ("same second", "biggest yet");
 - a line has at most 14 words and 80 characters.
 
-A line that fails is rewritten by the model, then dropped. Older clips are checked under the rules they were written under, so the samples still pass.
+Tightened on 2026-12-12 after an audit showed wrong lines that passed (each has a test in `tests/check.test.ts`):
+
+- a plain number must count what its fact counts: trades are not wallets, and minutes are not seconds ("300 wallets bought" fails when 300 is the number of buy trades);
+- a word after a number may not change what it is ("45 percent", "12 times", "12-fold", "$950 K", "3.5 hours", "5:28 pm"), a sign may not stand in front of it ("+12%"), and two numbers may not stand side by side ("12 000");
+- only the digits 0 to 9 and Latin letters are accepted, and no character that cannot be seen;
+- a rise or a fall stated in another part of the line is held against a number whose own part says nothing either way, and a denied word counts as its opposite ("not down 12%" fails for a fall);
+- the two shares of a flip may not be stated the other way round;
+- "no sellers", "not a single buyer" and the like are rejected where the event's counts could show otherwise;
+- more words for people, motives and advice are rejected (section 5).
+
+The one clip made under the version 2 rules before this (`mmxke68id446e`) passes the tightened rules, and so does the plain sentence for every event in every stored record (119 of 119).
+
+A line that fails is rewritten by the model up to twice. If it still fails it is replaced by a plain sentence built by code from the event's facts, which must pass the same check; only if that fails is the line dropped. Older clips are checked under the rules they were written under, so the samples still pass.
 
 Known limits:
 
-- The direction and side rules look for listed words near the number. A wrong meaning stated with words that are not on the list can still pass, and a true line can be rejected and cost a rewrite.
+- The direction, side and unit rules look for listed words near the number. A wrong meaning stated with words that are not on the list can still pass, and a true line can be rejected and cost a rewrite.
+- The check does not know which of two facts of the same kind a number is meant as. "One wallet made 197 trades" passes when 197 is the total of all trades and the wallet made 50, because 197 is a count of trades in that event's facts.
+- The three samples, and the clips made on the site before version 2, are held to the first rules only (the first list above). Those rules have no direction check, and those clips' captions are not in the onchain report, so a sample caption reworded to say "up" for a fall would still pass with the `NOTE`. The captions that ship are checked by `npm test -- numbers`.
+- The tightened rules have not been run against the live model yet, so how many rewrites they cost a clip is not known.
 - The version 2 rules have been run against the live model on one clip (section 1, `mmxke68id446e`): all 7 lines were kept. One clip does not show how many lines the rules cost on average.
 
 ## 5. No line names a person or a motive
@@ -152,7 +167,7 @@ Known limits:
 npm test -- claims
 ```
 
-Expected: 9 tests pass. Lines that say who a wallet belongs to, what anyone intended, or what to do next are rejected ("dev", "insiders", "rug", "deliberate", "you should sell"). No published sample line contains one.
+Expected: 9 tests pass. Lines that say who a wallet belongs to, what anyone intended, or what to do next are rejected ("dev", "insiders", "rug", "deliberate", "you should sell"). No published sample line contains one. New clips are held to a longer list ("deployers", "whale", "sniped", "pump and dump", "to the moon", "buy the dip"); `npm test -- check` covers it. It is a list of words: a claim made with words that are not on it passes.
 
 ## 6. CoinGecko data at work
 
@@ -258,7 +273,7 @@ Limits, stated plainly:
 npm test -- crowd
 ```
 
-Expected: 8 tests pass. For each sample they check the crowd roars at the biggest buy and groans at the biggest sell, that its level moves with the buyers' share of traded value, that the voice stays well above it, and that the same clip always gives the same audio.
+Expected: 8 tests pass. For each sample they check a roar is cued at the biggest buy and a groan at the biggest sell, and that the crowd level stays between 0 and 1 and changes during the clip. On one sample, with test tones in place of the voice, they check the crowd stays well under the voice and that mixing twice gives the same audio. That the level follows the buyers' share of traded value is how the code works (`src/core/crowd.ts`); no test compares the two.
 
 ## 11. Signing a clip
 
@@ -284,26 +299,40 @@ What has not been tested: a real signed transaction through the current code. Ne
 - **The samples' opening lines.** All three samples open with "Kick-off" on a big buy that came 37 seconds to 6 minutes after the window opened (for example "Kick-off on CAT, and one wallet opens the scoring with a $868 buy", linked to a buy at 23:31:11 in a window that opens at 23:25:00). The number in each line is right; the word "kick-off" is not. The current rules reject that wording, and a new clip opens with its own kick-off event. The samples are kept as they are because their reports are already on Solana.
 - **Captions of older clips are not in the onchain report.** See the `NOTE` in section 1.
 - **The number check works on listed words.** See section 4.
+- **Liquidity moves that share a transaction with a swap.** A move is sized from the change in the pool's balance over the whole transaction. If the same transaction also swaps in that pool, the move is sized too small, or not seen at all; a deposit of one token only is not seen either. No such transaction is in the stored windows.
+- **What `verify` does not re-derive for liquidity.** The dollar value of a liquidity move, and the share of all LP tokens in an LP burn, are spoken from the record and not recomputed. A spoken liquidity move on a pool with no LP token (Meteora DAMM v2, where the move comes from CoinGecko) cannot be read back, so such a clip would end `NOT VERIFIED`. None has been made.
+- **Spoken times on the hour.** 17:00:14 is voiced as "seventeen hundred and fourteen seconds", which can be heard as a count of seconds. The caption shows 17:00:14.
 - **Runs in new clips are certain runs, not always the longest.** The order of trades inside one block is not in the data, so a block holding both buys and sells ends a run.
-- **Clip length.** The clips made so far run from about 30 to 55 seconds, shorter when fewer events qualify. The three samples run 44.5 to 51.6 seconds.
+- **Clip length.** The eight clips made on the site so far run from 18.6 to 55.4 seconds. The shortest has 4 lines, because few events qualified. The three samples run 44.5 to 51.6 seconds.
 - **The window is the last 5, 15, 30 or 60 minutes.** The site does not offer a window in the past; `npm run record -- --from … --to …` does, with a paid CoinGecko key. A live window ends 60 seconds before the request, so trades the data provider has not listed yet are not missing from its last seconds. Whether 60 seconds is always enough has not been measured.
-- **Daily limits.** By default a visitor can start 3 new clips a day, and the site makes 40 a day in total. A clip that fails does not count against the visitor. A new clip is refused while 6 are already waiting.
+- **Daily limits.** By default a visitor can start 3 new clips a day, and the site makes 40 a day in total. A clip that fails does not count against the visitor, but tries are counted too: 15 a day for one visitor and 200 a day for the whole site, whether or not they were given back. A new clip is refused while 6 are already waiting. A visitor is told apart by the address the host reports; whether a request can fake that address on the live host has not been tested.
 - **Two older clips on the live site do not verify:** `mmxi3hs8856ca`, whose report was written to devnet (it passes with `--cluster devnet`), and `mmxhnmevj982c`, which has a line that states no number. The other six verify. Three of those had no report until the current code was deployed: the server wrote the missing reports when it started (one on its second try), and all three now end `VERIFIED`.
 
 ## What was run, and what was not
 
 Run on 2026-12-11 against the code as it is in this repo, on Windows with Node 24:
 
-- `npm test`: 336 tests in 22 files pass, with no keys and no network. Six of them run the container start script and need `sh`; where there is none (plain Windows PowerShell) they are skipped and 330 pass.
+- `npm test`: all tests pass, with no keys and no network (336 then; 367 in 22 files now). Six of them run the container start script and need `sh`; where there is none (plain Windows PowerShell) they are skipped and 361 pass.
 - `npm run verify` on all three samples and on the live clip in section 9: `VERIFIED`, with the output shown above.
 - `npm run demo -- --no-site`, `npm run hash`, both `npm run liquidity` commands and `npm run timing`: the output shown above.
 
 Run on 2026-12-12 against the live site, which runs the code in this repo:
 
 - One clip made end to end by the current code (`npm run timing -- --new`): detector version 2, the live model and voice, and a match report on mainnet that carries the caption hash. `npm run verify` on it ends `VERIFIED` (section 1).
-- Both of its MP4 files were rendered and downloaded: 1.2 MB (9:16) and 3.4 MB (16:9) for 40.8 seconds. Its link preview image was fetched from the running server and looked at.
+- Both of its MP4 files were rendered and downloaded: 3.3 MB (9:16) and 3.4 MB (16:9) for 40.8 seconds. Its link preview image was fetched from the running server and looked at.
 - `npm run verify` on six older clips on the site: four end `VERIFIED`, two fail as listed under Known limits.
 - `npm test`, 25 times in a row: 336 tests pass each time. Two tests of the clip queue used to fail now and then because of their own timing; that is fixed in the tests, and the code they test did not change.
+
+Audit on 2026-12-12, after the repo was made public:
+
+- From a fresh clone of the public repo: `npm install`, `npm test`, `npm run typecheck`, `npm run build`, `npm run hash`, `npm run demo -- --no-site`, each per-topic test command in this document, `npm run verify` on the three samples and on the two live clips in sections 1 and 9, and both `npm run liquidity` commands. All gave the output shown above. The built site was started with no keys and every page and endpoint was requested.
+- Three independent reviews: of what a visitor can reach, of the core logic, and of every statement in the three documents against the code. What they found and what was changed:
+  - `verify` failed honest trades on pools whose vaults are not owned by the pool address (Raydium): it now reads the vaults the pool account names. 8 of 8 trades from `records/add-sol-usdc.json` pass with the change; 7 of those 8 failed before.
+  - `verify` did not compare the pool name, the exchange, the other token, the exact window, the chart bars or the order of the lines with the record. It does now, and all three samples and all eight live clips still give the same result as before.
+  - Wrong captions that passed the fact check: see "Tightened on 2026-12-12" in section 4.
+  - No way was found to read or write files, to get a secret, to make more than 40 paid clips a day, or to forge a signature. Added: a limit on tries for the whole site, a size limit on request bodies, and link preview images that are drawn once.
+  - Statements in the documents that were wrong or too strong were corrected.
+- The fixes above are in the repo. Whether the live site runs them is shown by its newest clips: a clip made after the deploy is held to the tightened rules.
 
 Not tested yet:
 

@@ -31,7 +31,9 @@ export async function loadEnv(): Promise<void> {
 
 export function toEpoch(value: string): number {
   if (/^\d+$/.test(value)) return Number(value);
-  const ms = Date.parse(value);
+  // Times are UTC everywhere in this project: a date-time with no zone is read as UTC, not as this machine's local time.
+  const zoned = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(value) ? `${value.replace(' ', 'T')}Z` : value;
+  const ms = Date.parse(zoned);
   if (Number.isNaN(ms)) throw new Error(`Not a time: ${value}`);
   return Math.floor(ms / 1000);
 }

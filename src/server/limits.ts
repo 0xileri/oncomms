@@ -21,6 +21,11 @@ export const PER_VISITOR_LIMIT = PER_VISITOR;
 const PER_DAY = setting('CLIPS_PER_DAY', 40);
 /** Tries a visitor may start in a day, counting those that were given back. Stops endless free retries. */
 const STARTS_PER_VISITOR = PER_VISITOR * 5;
+/**
+ * Tries the whole site may start in a day, counting those that were given back. A try that fails before the
+ * script is written is free for the visitor but still costs data and RPC calls, so those are capped too.
+ */
+const STARTS_PER_DAY = PER_DAY * 5;
 /** The same match asked for again within this time gets the clip already being made. */
 const REUSE_SECONDS = 180;
 
@@ -31,11 +36,13 @@ interface Counters {
   total: number;
   byVisitor: Record<string, number>;
   starts: Record<string, number>;
+  /** Every try started today, never given back. */
+  startsTotal: number;
   recent: Record<string, { id: string; at: number }>;
 }
 
 function empty(): Counters {
-  return { day: '', total: 0, byVisitor: {}, starts: {}, recent: {} };
+  return { day: '', total: 0, byVisitor: {}, starts: {}, startsTotal: 0, recent: {} };
 }
 
 function load(): Counters {
@@ -46,6 +53,8 @@ function load(): Counters {
       total: Number.isInteger(saved.total) && saved.total! >= 0 ? saved.total! : 0,
       byVisitor: saved.byVisitor && typeof saved.byVisitor === 'object' ? saved.byVisitor : {},
       starts: saved.starts && typeof saved.starts === 'object' ? saved.starts : {},
+      // A file from before this was counted: the visitors' own counts are the best figure there is.
+      startsTotal: Number.isInteger(saved.startsTotal) && saved.startsTotal! >= 0 ? saved.startsTotal! : Object.values(saved.starts ?? {}).reduce((sum, n) => sum + (Number.isInteger(n) ? n : 0), 0),
       recent: saved.recent && typeof saved.recent === 'object' ? saved.recent : {},
     };
   } catch {
@@ -81,6 +90,7 @@ function roll(): void {
   counters.total = 0;
   counters.byVisitor = {};
   counters.starts = {};
+  counters.startsTotal = 0;
 }
 
 /** The visitor as a key that does not reveal the address and changes every day. */
@@ -96,12 +106,15 @@ function keyFor(visitor: string): string {
 export function reserve(visitor: string): { key: string } | { reason: string } {
   roll();
   const key = keyFor(visitor);
-  if (counters.total >= PER_DAY) return { reason: 'The site has made as many new clips as it can today. Watch one of the finished ones, or come back tomorrow (UTC).' };
+  const full = 'The site has made as many new clips as it can today. Watch one of the finished ones, or come back tomorrow (UTC).';
+  if (counters.startsTotal >= STARTS_PER_DAY) return { reason: full };
+  if (counters.total >= PER_DAY) return { reason: full };
   if ((counters.byVisitor[key] ?? 0) >= PER_VISITOR) return { reason: `You can call ${PER_VISITOR} new matches a day. Come back tomorrow (UTC).` };
   if ((counters.starts[key] ?? 0) >= STARTS_PER_VISITOR) return { reason: 'Too many tries from this connection today. Come back tomorrow (UTC).' };
   counters.total++;
   counters.byVisitor[key] = (counters.byVisitor[key] ?? 0) + 1;
   counters.starts[key] = (counters.starts[key] ?? 0) + 1;
+  counters.startsTotal++;
   save();
   return { key };
 }

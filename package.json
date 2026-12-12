@@ -26,7 +26,7 @@
     "scan:liquidity": "tsx src/cli/scan-liquidity.ts"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.9"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

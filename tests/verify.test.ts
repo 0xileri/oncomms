@@ -82,6 +82,13 @@ describe('verify: the words', () => {
   it('fails a clip that names another pool or a window outside the record', () => {
     expect(checkClipAgainstRecord({ ...clip, pool: { ...clip.pool, address: 'another' } }, record).kind).toBe('fail');
     expect(checkClipAgainstRecord({ ...clip, window: { from: record.window.from - 10, to: record.window.to } }, record).kind).toBe('fail');
+    // What the page shows besides the lines is rebuilt from the record too.
+    expect(checkClipAgainstRecord({ ...clip, window: { from: clip.window.from + 100, to: clip.window.to } }, record).kind).toBe('fail');
+    expect(checkClipAgainstRecord({ ...clip, pool: { ...clip.pool, name: 'BONK / USDC' } }, record).kind).toBe('fail');
+    expect(checkClipAgainstRecord({ ...clip, pool: { ...clip.pool, dex: 'another' } }, record).kind).toBe('fail');
+    expect(checkClipAgainstRecord({ ...clip, counterSymbol: 'USDC' }, record).kind).toBe('fail');
+    expect(checkClipAgainstRecord({ ...clip, bars: clip.bars.map((b) => ({ ...b, c: b.c * 100 })) }, record).kind).toBe('fail');
+    expect(checkLines({ ...clip, lines: [...clip.lines].reverse() }, list).kind).toBe('fail');
   });
 });
 

@@ -353,3 +353,128 @@ describe('clips made before these rules', () => {
     expect(checkLine(first.caption, facts, { version: 2 }).ok).toBe(false);
   });
 });
+
+describe('a number has to count what its fact counts', () => {
+  const wallet: EventFacts = {
+    id: 'dominant_wallet-1',
+    type: 'dominant_wallet',
+    time: '17:25:00',
+    what: '',
+    facts: { 'wallets involved': '1', 'trades by that wallet': '50', 'total trades': '197', 'its share of all trades': '25.4%', 'its buys': '12', 'its sells': '0', 'value it traded': '$3,000' },
+  };
+  const run: EventFacts = { id: 'buy_run-1', type: 'buy_run', time: '17:26:00', what: '', facts: { 'trades in a row': '12', 'different wallets': '9', 'total value': '$1,204', 'seconds it took': '45' } };
+  const quiet: EventFacts = { id: 'quiet-1', type: 'quiet', time: '17:27:00', what: '', facts: { 'minutes with no trades': '3.5' } };
+
+  it('rejects trades stated as wallets and wallets stated as trades', () => {
+    expect(why('120 wallets bought, 80 wallets sold.', crowd)).toBe('');
+    expect(why('300 wallets bought, 150 wallets sold.', crowd)).toMatch(/300 counts trades/);
+    expect(why('120 buys against 80 sells.', crowd)).toMatch(/120 counts wallets/);
+    expect(why('12 buys in a row from 9 different wallets.', run)).toBe('');
+    expect(ok('9 buys in a row from 12 wallets.', run)).toBe(false);
+    expect(why('One wallet made 50 of the 197 trades.', wallet)).toBe('');
+  });
+
+  it('rejects the wrong unit of time', () => {
+    expect(why('3.5 minutes with no trades.', quiet)).toBe('');
+    expect(ok('3.5 seconds with no trades.', quiet)).toBe(false);
+    expect(ok('3.5 hours with no trades.', quiet)).toBe(false);
+    expect(why('12 buys in a row in 45 seconds.', run)).toBe('');
+    expect(ok('12 buys in a row in 45 minutes.', run)).toBe(false);
+  });
+
+  it('rejects a word after a number that changes what it is', () => {
+    expect(why('Full time, up 45 percent.', { ...fullTime, facts: { ...fullTime.facts, 'total trades': '45' } })).toMatch(/"percent" after 45/);
+    expect(ok('A 12-fold rise on the buy run.', run)).toBe(false);
+    expect(ok('The price is 12 times the open.', run)).toBe(false);
+    expect(ok('A $2,326 K sell.', bigSell)).toBe(false);
+    expect(ok('A $2,326 grand sell.', bigSell)).toBe(false);
+    expect(ok('A $2,326 sell at 5:24 pm.', { ...bigSell, time: '05:24:00' })).toBe(false);
+    expect(why('A $2,326 sell at 05:24.', { ...bigSell, time: '05:24:00' })).toBe('');
+  });
+
+  it('rejects two numbers that read as one', () => {
+    expect(ok('One wallet made 12 000 trades.', wallet)).toBe(false);
+  });
+
+  it('rejects a sign in front of a number', () => {
+    expect(ok('The price moves +12.3% from the open.', low)).toBe(false);
+    expect(ok('The price moves -21.3% from the open.', high)).toBe(false);
+    expect(ok('The price moves −21.3% from the open.', high)).toBe(false);
+    // A dash between words is not a sign.
+    expect(why('New low - down 12.3% from the open.', low)).toBe('');
+  });
+
+  it('rejects numerals other than the digits 0 to 9, letters that are not Latin, and hidden characters', () => {
+    expect(ok('Down 12.3%, a ９９% slide.', low)).toBe(false);
+    expect(ok('Down 12.3% with ٩٩ sellers.', low)).toBe(false);
+    expect(ok('Down 12.3% and ½ the pool gone.', low)).toBe(false);
+    expect(ok('Kick-off with ９９ wallets in.', kickoff)).toBe(false);
+    expect(why('A $13.94 buy from the dеv.', bigBuy)).toMatch(/not a Latin letter/);
+    expect(why('A $13.94 buy from the d​ev.', bigBuy)).toMatch(/cannot be seen/);
+    // Curly quotes, dashes and accents in ordinary words are fine.
+    expect(why('A $13.94 buy — what a début, “magic”…', bigBuy)).toBe('');
+  });
+});
+
+describe('a rise or a fall stated anywhere in the line', () => {
+  it('holds a number to a direction word in another part when its own part has none', () => {
+    expect(ok('The price soars, 12.3% from the open.', low)).toBe(false);
+    expect(ok('What a rally! 12.3% from the opening price.', low)).toBe(false);
+    expect(why('What a collapse! 12.3% from the opening price.', low)).toBe('');
+  });
+
+  it('reads a denied direction as the other direction', () => {
+    expect(ok('The price is not down 12.3% from the open.', low)).toBe(false);
+    expect(why('No way back: 12.3% off the opening price.', low)).toBe('');
+  });
+
+  it('knows more words for a rise and a fall', () => {
+    for (const word of ['increase', 'spike']) expect(ok(`A 12.3% ${word} from the open.`, low), word).toBe(false);
+    for (const word of ['decline', 'dip', 'slump']) expect(ok(`A 21.3% ${word} from the open.`, high), word).toBe(false);
+    expect(why('A 12.3% dip from the open.', low)).toBe('');
+  });
+});
+
+describe('a flip has a before and an after', () => {
+  const flip: EventFacts = { id: 'pressure_flip-1', type: 'pressure_flip', time: '17:29:00', what: '', facts: { 'buy share of value before': '84%', 'buy share of value after': '12%' } };
+
+  it('rejects the two shares stated the other way round', () => {
+    expect(why('The buy share of the flow goes from 84% to 12%.', flip)).toBe('');
+    expect(why('The buy share sinks to 12% from 84%.', flip)).toBe('');
+    expect(why('Buy share 84%, then 12%.', flip)).toBe('');
+    expect(ok('The buy share of the flow goes from 12% to 84%.', flip)).toBe(false);
+    expect(ok('Buy share 12%, then 84%.', flip)).toBe(false);
+  });
+});
+
+describe('a count of none', () => {
+  it('is rejected where the counts can show otherwise, and allowed in a run or a quiet spell', () => {
+    expect(ok('120 wallets bought, no sellers anywhere.', crowd)).toBe(false);
+    expect(ok('120 wallets bought and not a single seller.', crowd)).toBe(false);
+    const run: EventFacts = { id: 'buy_run-1', type: 'buy_run', time: '17:26:00', what: '', facts: { 'trades in a row': '15' } };
+    expect(why('15 buys in a row, no sells between them.', run)).toBe('');
+  });
+});
+
+describe('more ways to name a person, a motive or advice', () => {
+  it.each(['deployers', 'creators', 'owners', 'Rugging', 'Scamming', 'fraudulent', 'Sniped', 'botted', 'a guarantee', 'pump and dump', 'whale', 'hacker', 'exploiter', 'to the moon', 'Buy the dip', 'Get in now', 'He knew', 'd-e-v'])(
+    'rejects "%s"',
+    (words) => {
+      expect(why(`A $13.94 buy, ${words}.`, bigBuy)).toMatch(/claim about identity, intent or advice/);
+    },
+  );
+});
+
+describe('the one clip made under these rules before they were tightened', () => {
+  it('still passes: its captions are held to the rules as they are now', () => {
+    const wallet: EventFacts = {
+      id: 'dominant_wallet-1',
+      type: 'dominant_wallet',
+      time: '12:13:00',
+      what: '',
+      facts: { 'wallets involved': '1', 'trades by that wallet': '907', 'total trades': '1,942', 'its share of all trades': '46.7%', 'its buys': '455', 'its sells': '452', 'value it traded': '$20,000' },
+    };
+    expect(why('One wallet on the ball: 907 trades, 46.7% of all trades.', wallet)).toBe('');
+    expect(ok('One wallet on the ball: 907 wallets, 46.7% of all trades.', wallet)).toBe(false);
+  });
+});

@@ -1,6 +1,7 @@
 import { PublicKey } from '@solana/web3.js';
 import type { ClipData } from '../../../../../core/clip-types';
 import { memoProblem, prepareAuthorTx, readReport } from '../../../../../core/report';
+import { readSmallJson } from '../../../../../server/body';
 import { allow, claimMatches } from '../../../../../server/claims';
 import { within } from '../../../../../server/deadline';
 import { getAuthor, getClip, getStatus, isSample, saveFileOnce, type AuthorRef } from '../../../../../server/store';
@@ -118,12 +119,8 @@ export async function POST(request: Request, { params }: Params): Promise<Respon
   if (existing) return Response.json({ author: existing }, { headers: NO_STORE });
 
   let body: { signature?: unknown; claim?: unknown } = {};
-  try {
-    const sent: unknown = await request.json();
-    if (sent && typeof sent === 'object') body = sent;
-  } catch {
-    // Handled below.
-  }
+  const sent = await readSmallJson(request);
+  if (sent && typeof sent === 'object') body = sent;
   if (!claimMatches(body.claim, await claimOf(id))) return Response.json({ error: NOT_YOURS }, { status: 403 });
   const signature = typeof body.signature === 'string' ? body.signature : '';
   if (!/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(signature)) return Response.json({ error: 'Send the transaction signature.' }, { status: 400 });

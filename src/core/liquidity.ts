@@ -106,13 +106,17 @@ export interface PoolAccounts {
   counterVaults: string[];
 }
 
+interface PoolScan {
+  mints: { address: string; decimals: number; authority: string | null }[];
+  vaults: { address: string; mint: string; owner: string }[];
+}
+
 /**
- * Find the pool's LP mint and vaults. Every address stored in the pool account
- * is looked up: a token account holding one of the pool's two tokens is a
- * vault, and a mint whose mint authority is the pool or the vaults' owner is
- * the LP mint. Returns null when the pool has no LP token.
+ * Look up every address stored in the pool account: the token accounts among
+ * them that hold one of the pool's two tokens (its vaults), and the mints.
+ * Null when the pool account does not exist.
  */
-export async function findPoolAccounts(rpc: string, pool: string, tokenMint: string, counterMint: string, deadline = Infinity): Promise<PoolAccounts | null> {
+async function scanPool(rpc: string, pool: string, tokenMint: string, counterMint: string, deadline: number): Promise<PoolScan | null> {
   const account = await rpcCall<{ value: { data: [string, string] } | null }>(rpc, 'getAccountInfo', [pool, { encoding: 'base64' }], deadline);
   if (!account.value) return null;
   const data = Buffer.from(account.value.data[0], 'base64').subarray(0, 1400);
@@ -147,6 +151,30 @@ export async function findPoolAccounts(rpc: string, pool: string, tokenMint: str
       }
     });
   }
+  return { mints, vaults };
+}
+
+/**
+ * The pool's token accounts for the picked token, as stored in the pool
+ * account. Empty when none is stored there. These hold the pool's tokens
+ * whoever owns them: on some exchanges the owner is the exchange's own
+ * authority, not the pool address.
+ */
+export async function findTokenVaults(rpc: string, pool: string, tokenMint: string, counterMint: string, deadline = Infinity): Promise<string[]> {
+  const scan = await scanPool(rpc, pool, tokenMint, counterMint, deadline);
+  return scan ? scan.vaults.filter((v) => v.mint === tokenMint).map((v) => v.address) : [];
+}
+
+/**
+ * Find the pool's LP mint and vaults. Every address stored in the pool account
+ * is looked up: a token account holding one of the pool's two tokens is a
+ * vault, and a mint whose mint authority is the pool or the vaults' owner is
+ * the LP mint. Returns null when the pool has no LP token.
+ */
+export async function findPoolAccounts(rpc: string, pool: string, tokenMint: string, counterMint: string, deadline = Infinity): Promise<PoolAccounts | null> {
+  const scan = await scanPool(rpc, pool, tokenMint, counterMint, deadline);
+  if (!scan) return null;
+  const { mints, vaults } = scan;
   const tokenVaults = vaults.filter((v) => v.mint === tokenMint).map((v) => v.address);
   const counterVaults = vaults.filter((v) => v.mint === counterMint).map((v) => v.address);
   if (tokenVaults.length === 0 || counterVaults.length === 0) return null;

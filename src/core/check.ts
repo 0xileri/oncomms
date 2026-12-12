@@ -54,6 +54,67 @@ const BANNED = new RegExp(
   'i',
 );
 
+/**
+ * The same for lines checked under the current rules: every form of those
+ * words, and more of them. The first list is kept as it was for the clips
+ * that were checked with it.
+ */
+const BANNED_NOW = new RegExp(
+  BANNED.source.slice(0, -String.raw`)\b`.length) +
+    '|' +
+    [
+      'deployer\\w*', 'creator\\w*', 'owner\\w*', 'founder\\w*', 'insider\\w*', 'rug\\w*', 'scam\\w*', 'fraud\\w*', 'snip(?:e|es|ed|ing|er|ers)', 'bott(?:ed|ing)',
+      'guarantee\\w*', 'pump and dump', 'whales?', 'hack\\w*', 'exploit\\w*', 'to the moon', 'buy the dip', 'get in now', 'get out now',
+      '(?:he|she|they|someone|somebody) knew', 'd[-. ]e[-. ]v',
+    ].join('|') +
+    String.raw`)\b`,
+  'i',
+);
+
+/** Characters that cannot be seen and can split a word the lists above look for. */
+const HIDDEN = /[\u00AD\u200B-\u200F\u2028-\u202F\u2060-\u2064\uFEFF]/;
+/** A letter that is not Latin (it can pass for one), or a numeral that is not one of the digits 0 to 9. */
+const FOREIGN_LETTER = /[^\p{Script=Latin}\P{L}]/u;
+const FOREIGN_NUMERAL = /[^\P{N}0-9]/u;
+
+/**
+ * Words straight after a number that change what it means: a percentage
+ * written as a word, a multiplier, a scale, a unit of time no fact is given
+ * in, or half of the day. "45 percent" would otherwise be read as the plain
+ * number 45, and "$950 K" as $950.
+ */
+const CHANGES_AFTER = /^\s*-?(?:(?:percent|per cent|pct|times|fold|k|m|mm|bn|b|grand|mil|hours?|hrs?|days?|weeks?|am|pm)\b|a\.m\.|p\.m\.)/i;
+
+/** What a plain number counts, from the noun that follows it in a line. */
+const UNIT_WORDS: { unit: string; re: RegExp }[] = [
+  { unit: 'wallets', re: /^(?:wallets?|traders?|holders?|address(?:es)?|accounts?|buyers?|sellers?|players?|people|punters?|fans?)$/i },
+  { unit: 'trades', re: /^(?:trades?|buys?|sells?|sales?|swaps?|transactions?|txs?|orders?|purchases?|shots?)$/i },
+  { unit: 'seconds', re: /^(?:seconds?|secs?)$/i },
+  { unit: 'minutes', re: /^(?:minutes?|mins?)$/i },
+  { unit: 'LP tokens', re: /^(?:tokens?|lp)$/i },
+];
+/** Words that may stand between a number and the noun it counts. */
+const BEFORE_UNIT = /^\s+(?:(?:different|unique|separate|distinct|straight|consecutive|more|other|new|big|small|quick|fresh|whole|full|long|short|lp)\s+)?([a-z]+)/i;
+
+/** What a fact counts, from its label. Null for a fact that is not a count of one of the listed things. */
+function unitOfFact(label: string): string | null {
+  // 'trades by that wallet' counts trades: only a label about wallets, in the plural, counts wallets.
+  if (/\bwallets\b/.test(label)) return 'wallets';
+  if (/^seconds\b/.test(label)) return 'seconds';
+  if (/^minutes\b/.test(label)) return 'minutes';
+  if (/\bLP tokens\b/.test(label)) return 'LP tokens';
+  if (/\b(?:trades|buys|sells)\b/.test(label)) return 'trades';
+  return null;
+}
+
+/**
+ * Wording that states there were none of something, in a line about counts
+ * that can show otherwise. A run and a quiet spell are without the other
+ * side by definition, so this is held only against the other events.
+ */
+const NONE_OF = /\b(?:no|zero|without|not a single|nor any|never a)\b[^.,;:!?]{0,12}?\b(?:buyers?|sellers?|buys?|sells?|sales?|wallets?|trades?)\b/i;
+const NONE_IS_A_FACT: EventFacts['type'][] = ['buy_run', 'sell_run', 'quiet'];
+
 /** Numbers spelled out in words. The model must write digits so they can be checked. */
 const NUMBER_WORDS =
   /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|hundreds|thousand|thousands|million|millions|billion|dozen|dozens|double|triple|half|halved|twice|thrice|tenfold)\b/i;
@@ -73,7 +134,7 @@ const QUANTITY_WORDS = new RegExp(
       'doubl\\w*', 'tripl\\w*', 'trebl\\w*', 'quadrupl\\w*', 'half', 'halv\\w*', 'quarters?', 'thirds?', 'fifths?', 'tenths?',
       'twice', 'thrice', '(?:two|three|four|five|six|seven|eight|nine|ten|hundred|thousand|many)fold',
       'most', 'majority', 'minority', 'every', 'everyone', 'everybody', 'nobody', 'no one', 'none',
-      'several', 'couple', 'handful', 'countless', 'numerous',
+      'several', 'couple', 'handful', 'countless', 'numerous', 'both', 'lone', 'pair', 'trio',
     ].join('|') +
     String.raw`)\b`,
   'i',
@@ -122,14 +183,14 @@ const AXES: Axis[] = [
         label: /\brise\b/,
         types: ['new_high', 'comeback'],
         words:
-          /\b(?:up|rise[sn]?|rose|rising|gain(?:s|ed|ing)?|climb(?:s|ed|ing)?|higher|jump(?:s|ed|ing)?|surg(?:e|es|ed|ing)|soar(?:s|ed|ing)?|rall(?:y|ies|ied|ying)|above|rocket(?:s|ed|ing)?|leap(?:s|t|ed|ing)?|pump(?:s|ed|ing)?|recover\w*|rebound\w*|bounc\w*|(?:w[io]n|wins|winning|claw(?:s|ed|ing)?) back)\b/gi,
+          /\b(?:up|rise[sn]?|rose|rising|gain(?:s|ed|ing)?|climb(?:s|ed|ing)?|higher|jump(?:s|ed|ing)?|surg(?:e|es|ed|ing)|soar(?:s|ed|ing)?|rall(?:y|ies|ied|ying)|above|rocket(?:s|ed|ing)?|leap(?:s|t|ed|ing)?|pump(?:s|ed|ing)?|recover\w*|rebound\w*|bounc\w*|increas(?:e|es|ed|ing)|spik(?:e|es|ed|ing)|in the green|(?:w[io]n|wins|winning|claw(?:s|ed|ing)?) back)\b/gi,
       },
       {
         name: 'a fall',
         label: /\bfall\b/,
         types: ['new_low'],
         words:
-          /\b(?:down|fall(?:s|en|ing)?|fell|drop(?:s|ped|ping)?|lower|slid(?:e|es|ing)?|s[ai]nk(?:s|ing)?|sunk|plung(?:e|es|ed|ing)|crash(?:es|ed|ing)?|tumbl(?:e|es|ed|ing)|below|beneath|dump(?:s|ed|ing)?|los(?:e|es|t|ing)|shed(?:s|ding)?|collaps(?:e|es|ed|ing)|(?:giv(?:e|es|en|ing)|gave|cough(?:s|ed|ing)?) up)\b/gi,
+          /\b(?:down|fall(?:s|en|ing)?|fell|drop(?:s|ped|ping)?|lower|slid(?:e|es|ing)?|s[ai]nk(?:s|ing)?|sunk|plung(?:e|es|ed|ing)|crash(?:es|ed|ing)?|tumbl(?:e|es|ed|ing)|below|beneath|dump(?:s|ed|ing)?|los(?:e|es|t|ing)|shed(?:s|ding)?|collaps(?:e|es|ed|ing)|declin(?:e|es|ed|ing)|dip(?:s|ped|ping)?|slump(?:s|ed|ing)?|slip(?:s|ped|ping)?|in the red|(?:giv(?:e|es|en|ing)|gave|cough(?:s|ed|ing)?) up)\b/gi,
       },
     ],
   },
@@ -173,9 +234,9 @@ const AXES: Axis[] = [
 const PART_BREAK = /[,;:.!?…()—–]|\s-\s|\b(?:and|but|while|whilst|against|versus|vs|yet|then|before|after)\b/gi;
 
 /**
- * A side word that is denied is not a statement of that side: "without a
- * sell", "not a buyer in sight", "no recovery". Such a word is not held
- * against the number.
+ * A side word that is denied states the other side: "without a sell" and
+ * "not a buyer in sight" say which way the trading went, "no recovery" says
+ * the price stayed down, and "not down" says it did not fall.
  */
 const NEGATED = /(?:\b(?:no|not|without|never|cannot|nor|neither)|n['’]t)(?:\s+(?:a|an|any|one|single|more|the))*\s+$/i;
 
@@ -297,7 +358,19 @@ function checkLineV2(original: string, facts: EventFacts): LineCheck {
     end: breaks.filter((b) => b.start >= t.end).reduce((m, b) => Math.min(m, b.start), plain.length),
   });
 
-  for (const t of tokens) {
+  /** Which facts each stated number was matched to, for the rules that look at two numbers together. */
+  const statedAs: { t: NumberToken; matched: Allowed[] }[] = [];
+
+  for (const [n, t] of tokens.entries()) {
+    // A sign states a direction, and a word after the number can change what it is: neither is read as part of it.
+    const sign = /[+\-\u2212\u2013]/.test(line[t.start - 1] ?? '') && !/\w/.test(line[t.start - 2] ?? '');
+    if (sign) problems.push(`"${line[t.start - 1]}${t.text}": a sign in front of a number states a direction; say it in words`);
+    const changes = CHANGES_AFTER.exec(line.slice(t.end));
+    if (changes) problems.push(`"${changes[0].trim()}" after ${t.text} changes what the number means; write only what the fact says`);
+    const last = tokens[n - 1];
+    if (last && /^\s+$/.test(line.slice(last.end, t.start))) problems.push(`${last.text} and ${t.text} stand side by side and can be read as one number`);
+    if (sign || changes) continue;
+
     if (t.kind === 'time') {
       if (!matchesTime(t, facts)) problems.push(`time ${t.text} is not this event's time (${facts.time})`);
       else stated++;
@@ -337,6 +410,17 @@ function checkLineV2(original: string, facts: EventFacts): LineCheck {
       }
     }
     stated++;
+    statedAs.push({ t, matched });
+
+    // What a plain number counts, against the noun that follows it: trades are not wallets, minutes are not seconds.
+    if (t.kind === 'number') {
+      const noun = BEFORE_UNIT.exec(line.slice(t.end))?.[1] ?? '';
+      const said = UNIT_WORDS.find((u) => u.re.test(noun))?.unit;
+      const counted = [...new Set(matched.map((a) => unitOfFact(a.label)).filter((u): u is string => u !== null))];
+      if (said && counted.length > 0 && !counted.includes(said)) {
+        problems.push(`${t.text} counts ${counted.join(' or ')} in this event's facts, but the line says "${t.text} ${noun}"`);
+      }
+    }
 
     // What the number measures, against the words around it.
     const part = partOf(t);
@@ -345,16 +429,23 @@ function checkLineV2(original: string, facts: EventFacts): LineCheck {
       const own = sideOf(matched[0]!);
       if (!own || !matched.every((a) => sideOf(a) === own)) continue;
       const other = axis.sides.find((s) => s !== own)!;
-      const found: { start: number; end: number; distance: number; side: Side; word: string }[] = [];
-      for (const side of axis.sides) {
-        for (const m of plain.slice(part.start, part.end).matchAll(side.words)) {
-          const start = part.start + m.index!;
-          const end = start + m[0].length;
-          // Read from the line with its digits in place, so a denial cannot reach across a number.
-          if (NEGATED.test(line.slice(part.start, start))) continue;
-          found.push({ start, end, distance: end <= t.start ? t.start - end : start - t.end, side, word: m[0] });
+      const wordsIn = (from: number, to: number): { start: number; end: number; distance: number; side: Side; word: string }[] => {
+        const out: { start: number; end: number; distance: number; side: Side; word: string }[] = [];
+        for (const side of axis.sides) {
+          for (const m of plain.slice(from, to).matchAll(side.words)) {
+            const start = from + m.index!;
+            const end = start + m[0].length;
+            // Read from the line with its digits in place, so a denial cannot reach across a number.
+            const denied = NEGATED.test(line.slice(Math.max(from, breaks.filter((b) => b.end <= start).reduce((max, b) => Math.max(max, b.end), 0)), start));
+            out.push({ start, end, distance: end <= t.start ? t.start - end : start - t.end, side: denied ? axis.sides.find((x) => x !== side)! : side, word: denied ? `not ${m[0]}` : m[0] });
+          }
         }
-      }
+        return out;
+      };
+      let found = wordsIn(part.start, part.end);
+      // A rise or a fall, or liquidity in or out, stated in another part of the line still speaks about this number
+      // when its own part says nothing either way. Buyers and sellers are often both in one line, each with its own number.
+      if (found.length === 0 && axis.name !== 'side') found = wordsIn(0, plain.length);
       // A word inside a longer phrase belongs to the phrase: the "up" of "gives up" is not a rise.
       const near = found.filter((n) => !found.some((o) => o !== n && o.start <= n.start && o.end >= n.end && o.end - o.start > n.end - n.start));
       if (near.length === 0) continue;
@@ -366,13 +457,33 @@ function checkLineV2(original: string, facts: EventFacts): LineCheck {
     }
   }
 
+  // A flip has a before and an after: the line may not state them the other way round.
+  if (facts.type === 'pressure_flip') {
+    const only = (label: RegExp) => statedAs.find((x) => x.matched.length > 0 && x.matched.every((a) => label.test(a.label)));
+    const before = only(/\bbefore$/);
+    const after = only(/\bafter$/);
+    const cue = (x: { t: NumberToken }): string => /\b(from|to)\s*$/i.exec(line.slice(0, x.t.start))?.[1]?.toLowerCase() ?? '';
+    if (before && after) {
+      const cues = [cue(before), cue(after)];
+      const swapped = cues[0] === 'to' || cues[1] === 'from' || (cues[0] !== 'from' && cues[1] !== 'to' && after.t.start < before.t.start);
+      if (swapped) problems.push(`${before.t.text} is the share before the flip and ${after.t.text} the share after it; the line states them the other way round`);
+    }
+  }
+
   // A line has to say something checkable about its event.
   if (allowed.length > 0 && stated === 0) problems.push("the line states none of this event's numbers or its time; include at least one");
 
   for (const s of strayDigits(line)) problems.push(`unreadable number form "${s}"`);
+  if (HIDDEN.test(original)) problems.push('the line holds a character that cannot be seen');
+  const numeral = FOREIGN_NUMERAL.exec(line);
+  if (numeral) problems.push(`unreadable number form "${numeral[0]}"; write numbers with the digits 0 to 9`);
+  const letter = FOREIGN_LETTER.exec(line);
+  if (letter) problems.push(`"${letter[0]}" is not a Latin letter; write the line in plain English letters`);
   const word = QUANTITY_WORDS.exec(line);
   if (word) problems.push(`quantity written in words ("${word[0]}"); a quantity must be one of the event's numbers, in digits`);
-  const banned = BANNED.exec(line);
+  const none = NONE_IS_A_FACT.includes(facts.type) ? null : NONE_OF.exec(line);
+  if (none) problems.push(`"${none[0]}" states a count of none, which is not one of this event's facts`);
+  const banned = BANNED_NOW.exec(line);
   if (banned) problems.push(`claim about identity, intent or advice ("${banned[0]}")`);
   const kickoff = KICKOFF_WORDS.exec(line);
   if (kickoff && facts.type !== 'kickoff') problems.push(`"${kickoff[0]}" belongs to the kick-off event only; this event happened later`);
