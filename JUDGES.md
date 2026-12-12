@@ -158,7 +158,7 @@ Known limits:
 - The direction, side and unit rules look for listed words near the number. A wrong meaning stated with words that are not on the list can still pass, and a true line can be rejected and cost a rewrite.
 - The check does not know which of two facts of the same kind a number is meant as. "One wallet made 197 trades" passes when 197 is the total of all trades and the wallet made 50, because 197 is a count of trades in that event's facts.
 - The three samples, and the clips made on the site before version 2, are held to the first rules only (the first list above). Those rules have no direction check, and those clips' captions are not in the onchain report, so a sample caption reworded to say "up" for a fall would still pass with the `NOTE`. The captions that ship are checked by `npm test -- numbers`.
-- The tightened rules have not been run against the live model yet, so how many rewrites they cost a clip is not known.
+- The tightened rules have been run against the live model on one clip (`mmxkgv7lrb865`, made on 2026-12-12 after they were deployed): all 7 lines were kept and it ends `VERIFIED`. One clip does not show how many rewrites the rules cost on average.
 - The version 2 rules have been run against the live model on one clip (section 1, `mmxke68id446e`): all 7 lines were kept. One clip does not show how many lines the rules cost on average.
 
 ## 5. No line names a person or a motive
@@ -195,9 +195,9 @@ Expected: a table of the last clips made on the live site, with the seconds each
 
 The figures so far, read on 2026-12-11 from the seven clips made through the form (35 to 634 trades each): the clip was playable after a median of 24.2 seconds of work (worst 45.4). For the five of them whose video was rendered once, both MP4 files were ready after a median of 140.2 seconds (worst 158.6). The other two were rendered a second time and the server kept only the later, slower figure (199.5 and 259.0 seconds); later renders are now timed apart from the first.
 
-These seven clips were made by the earlier version of the code. The current version (detector version 2, the stricter number check, a separate queue for video, more video compression) has been timed on one clip, made on 2026-12-12 with `npm run timing -- --new`: 1,942 trades in a 15 minute window, playable after 34.2 seconds, both MP4 files ready after 152.2 seconds (153.4 as seen from the machine that asked). With it the table gives a median of 25.7 seconds to playable over eight clips (worst 45.4).
+These seven clips were made by the earlier version of the code. The current version (detector version 2, the stricter number check, a separate queue for video, more video compression) has been timed on one clip, made on 2026-12-12 with `npm run timing -- --new`: 1,942 trades in a 15 minute window, playable after 34.2 seconds, both MP4 files ready after 152.2 seconds (153.4 as seen from the machine that asked). A second one, made the same day after the audit fixes (415 trades), was playable after 23.1 seconds and had both MP4 files after 127.7 seconds. With these two the table gives a median of 24.2 seconds to playable over nine clips (worst 45.4).
 
-The "both MP4s" column printed today is higher for the older clips than the figures above (median 202.5, worst 259.0): their videos were rendered again when the look of the video changed, and those clips kept the later figure. Only the newest clip's figure is from the current code.
+The "both MP4s" column printed today is higher for the older clips than the figures above (median 199.5, worst 259.0): their videos were rendered again when the look of the video changed, and those clips kept the later figure. Only the two newest clips' figures are from the current code.
 
 Times exclude waiting behind other clips: clips are made one at a time.
 
@@ -303,10 +303,10 @@ What has not been tested: a real signed transaction through the current code. Ne
 - **What `verify` does not re-derive for liquidity.** The dollar value of a liquidity move, and the share of all LP tokens in an LP burn, are spoken from the record and not recomputed. A spoken liquidity move on a pool with no LP token (Meteora DAMM v2, where the move comes from CoinGecko) cannot be read back, so such a clip would end `NOT VERIFIED`. None has been made.
 - **Spoken times on the hour.** 17:00:14 is voiced as "seventeen hundred and fourteen seconds", which can be heard as a count of seconds. The caption shows 17:00:14.
 - **Runs in new clips are certain runs, not always the longest.** The order of trades inside one block is not in the data, so a block holding both buys and sells ends a run.
-- **Clip length.** The eight clips made on the site so far run from 18.6 to 55.4 seconds. The shortest has 4 lines, because few events qualified. The three samples run 44.5 to 51.6 seconds.
+- **Clip length.** The nine clips made on the site so far run from 18.6 to 55.4 seconds. The shortest has 4 lines, because few events qualified. The three samples run 44.5 to 51.6 seconds.
 - **The window is the last 5, 15, 30 or 60 minutes.** The site does not offer a window in the past; `npm run record -- --from … --to …` does, with a paid CoinGecko key. A live window ends 60 seconds before the request, so trades the data provider has not listed yet are not missing from its last seconds. Whether 60 seconds is always enough has not been measured.
 - **Daily limits.** By default a visitor can start 3 new clips a day, and the site makes 40 a day in total. A clip that fails does not count against the visitor, but tries are counted too: 15 a day for one visitor and 200 a day for the whole site, whether or not they were given back. A new clip is refused while 6 are already waiting. A visitor is told apart by the address the host reports; whether a request can fake that address on the live host has not been tested.
-- **Two older clips on the live site do not verify:** `mmxi3hs8856ca`, whose report was written to devnet (it passes with `--cluster devnet`), and `mmxhnmevj982c`, which has a line that states no number. The other six verify. Three of those had no report until the current code was deployed: the server wrote the missing reports when it started (one on its second try), and all three now end `VERIFIED`.
+- **Two older clips on the live site do not verify:** `mmxi3hs8856ca`, whose report was written to devnet (it passes with `--cluster devnet`), and `mmxhnmevj982c`, which has a line that states no number. The other seven verify. Three of those had no report until the current code was deployed: the server wrote the missing reports when it started (one on its second try), and all three now end `VERIFIED`.
 
 ## What was run, and what was not
 
@@ -332,7 +332,7 @@ Audit on 2026-12-12, after the repo was made public:
   - Wrong captions that passed the fact check: see "Tightened on 2026-12-12" in section 4.
   - No way was found to read or write files, to get a secret, to make more than 40 paid clips a day, or to forge a signature. Added: a limit on tries for the whole site, a size limit on request bodies, and link preview images that are drawn once.
   - Statements in the documents that were wrong or too strong were corrected.
-- The fixes above are in the repo. Whether the live site runs them is shown by its newest clips: a clip made after the deploy is held to the tightened rules.
+- The fixes were deployed the same day. On the live site afterwards: a request body of 200 KB is refused, a clip's link preview image is served from memory with a one-day cache time, the pages link to this repo, and a fresh clip (`mmxkgv7lrb865`, CALYPSO / ANT, 415 trades) was playable after 23.1 seconds, had both MP4s after 127.7 seconds, kept all 7 lines under the tightened rules and ends `VERIFIED` with 21 lines starting `PASS`.
 
 Not tested yet:
 
@@ -340,5 +340,5 @@ Not tested yet:
 - The Docker image runs the live site, but whether the server there runs as a user other than root was not checked.
 - The current pages in a real browser: the player's control bar, full screen and the layout on a short screen.
 - Signing with a browser wallet (section 11).
-- Speed of the current code beyond the one clip in section 7.
+- Speed of the current code beyond the two clips in section 7.
 - A speech service other than the one the site uses.

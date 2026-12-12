@@ -133,7 +133,7 @@ Stored per clip: trade record, event list, script, audio, clip data, MP4s, statu
 | The speed figures are measured | `npm run timing` | The last clips made on the live site, with the seconds each took |
 | Only the maker's browser can sign a clip | `npm test -- sign` | Both signing requests are refused without the clip's secret; a memo for another clip is refused |
 
-Measured on the live site, read on 2026-12-11, over the seven clips made through the form (35 to 634 trades): playable after a median of 24.2 seconds of work (worst 45.4). For the five whose video was rendered once, both MP4s were ready after a median of 140.2 seconds (worst 158.6). These clips were made by the earlier version of the code. One clip made by the current version on 2026-12-12 (1,942 trades) was playable after 34.2 seconds, had both MP4s after 152.2 seconds, and ends `VERIFIED` with its captions hashed onchain. JUDGES.md also lists the known limits and what has not been tested.
+Measured on the live site, read on 2026-12-11, over the seven clips made through the form (35 to 634 trades): playable after a median of 24.2 seconds of work (worst 45.4). For the five whose video was rendered once, both MP4s were ready after a median of 140.2 seconds (worst 158.6). These clips were made by the earlier version of the code. Two clips made by the current version on 2026-12-12 (1,942 and 415 trades) were playable after 34.2 and 23.1 seconds, had both MP4s after 152.2 and 127.7 seconds, and end `VERIFIED` with their captions hashed onchain. JUDGES.md also lists the known limits and what has not been tested.
 
 ## 6. Build stages
 
