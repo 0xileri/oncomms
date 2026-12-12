@@ -144,4 +144,4 @@ Measured on the live site, read on 2026-12-11, over the seven clips made through
 | **3. Clip** | Chart and captions synced to audio, MP4 render, clip page with clickable lines, "Call the match" | Done |
 | **4. Proof** | Match report memo tx, `verify` and `hash` scripts, `JUDGES.md`, deploy | Done |
 | **4b. The rest of the design** | Sign this clip, crowd under the voice, liquidity moves and LP burns from Solana RPC, share button and link preview, `demo` and `timing` commands | Done |
-| **5. Submission** | README with setup, `.env.example`, "How CoinGecko API is used", "How Solana is used" and screenshots: done. Demo video of at most 3 minutes: not recorded yet | In progress |
+| **5. Submission** | README with setup, `.env.example`, "How CoinGecko API is used", "How Solana is used" and screenshots: done. Demo video of at most 3 minutes: done (2:53, https://youtu.be/3sPaYik1epg). Submitting on Superteam Earn: not done yet | In progress |

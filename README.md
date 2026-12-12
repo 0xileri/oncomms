@@ -4,11 +4,11 @@
 
 Paste a Solana token and get a voiced clip of its last minutes of trading, under a minute long: football-style commentary over the chart, where every line is a real onchain event you can check.
 
-Built for the Long Tail hackathon (CoinGecko API × Superteam), Analytics, Data & Media track. The full design is in [BUILD_PLAN.md](BUILD_PLAN.md).
+Built for the Long Tail hackathon (CoinGecko API × Superteam), Analytics, Data & Media track. It is a new project, built during the hackathon: the first commit is from 10 Dec 2026. The full design is in [BUILD_PLAN.md](BUILD_PLAN.md).
 
 - **Live:** https://oncomms.up.railway.app
 - **Proof for every claim:** [JUDGES.md](JUDGES.md)
-- **Demo video:** not recorded yet. Its link goes here.
+- **Demo video (2:53):** https://youtu.be/3sPaYik1epg
 
 ## Screenshots
 
