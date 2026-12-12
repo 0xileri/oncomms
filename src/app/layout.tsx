@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import { Archivo, Archivo_Black, IBM_Plex_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
+import './motion.css';
+import { MOTION_SCRIPT } from './motion-script';
 import { SITE_DESCRIPTION, SITE_URL } from './site';
 
 // Archivo Black is the display face of the rendered video, so the site uses the same one.
@@ -26,7 +28,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
+    // The motion class is added by the script below before the first paint, so the server and the browser differ on purpose.
+    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        {/* A fixed string, no data in it. */}
+        <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
+      </head>
       <body>
         <a className="skip" href="#main">
           Skip to content

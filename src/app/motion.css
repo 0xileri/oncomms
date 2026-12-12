@@ -1,0 +1,1260 @@
+/*
+ * The moving parts of the site: the broadcast replay, the scroll story, the
+ * ticker, and things coming into view. Values come from the tokens in
+ * globals.css. Everything here stands still when the visitor's system asks
+ * for less motion: the page then shows each part in its finished state.
+ */
+
+/* ---------- Coming into view ---------- */
+
+html.motion [data-reveal] {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+
+html.motion [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* The hero arrives in order: label, two lines of the title, the lemon line, the rest. */
+.hero-title > span {
+  display: block;
+}
+
+html.motion .rise {
+  animation: rise 900ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 90ms + 60ms);
+}
+
+html.motion .hero-title em.rise {
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / 0% 100%;
+  animation:
+    rise 900ms var(--ease-out) both,
+    wipe 760ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 90ms + 60ms), calc(var(--i, 0) * 90ms + 300ms);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+    filter: blur(6px);
+  }
+}
+
+@keyframes wipe {
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+/* ---------- Hero with the replay beside it ---------- */
+
+/* On a phone the replay comes right after the headline, before the form. */
+.hero-stage {
+  margin-top: var(--s6);
+}
+
+@media (min-width: 1040px) {
+  .hero-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-areas:
+      'copy stage'
+      'call stage';
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(32px, 4vw, 64px);
+    align-items: start;
+  }
+
+  .hero-split .hero-copy {
+    grid-area: copy;
+  }
+
+  .hero-split .hero-call {
+    grid-area: call;
+  }
+
+  .hero-split .hero-stage {
+    grid-area: stage;
+  }
+
+  .hero-split .hero-title {
+    font-size: clamp(2.5rem, 0.4rem + 4.3vw, 4.4rem);
+  }
+
+  .hero-split .call-form {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .hero-split .call-input {
+    grid-column: 1 / -1;
+  }
+
+  .hero-split .call-select {
+    width: 100%;
+  }
+
+  .hero-stage {
+    position: sticky;
+    top: var(--s5);
+    margin-top: var(--s4);
+  }
+}
+
+/* ---------- The broadcast replay ---------- */
+
+.bc {
+  --rx: 0deg;
+  --ry: 0deg;
+  position: relative;
+  padding: 10px;
+  background: var(--text);
+  color: var(--on-screen);
+  border-radius: 20px;
+  box-shadow: var(--lift), 0 2px 0 rgba(255, 255, 255, 0.06) inset;
+  transform: perspective(1400px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 500ms var(--ease-out);
+}
+
+.bc-screen {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  min-height: clamp(380px, 44vw, 500px);
+  overflow: hidden;
+  border-radius: 13px;
+  background:
+    repeating-linear-gradient(90deg, rgba(243, 234, 216, 0.025) 0 48px, transparent 48px 96px),
+    radial-gradient(120% 90% at 50% 0%, var(--screen-2), var(--screen));
+}
+
+/* The flash when the loudest line lands. */
+.bc-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bc.is-shout .bc-screen::after {
+  animation: flash 700ms var(--ease-out);
+}
+
+@keyframes flash {
+  0% {
+    opacity: 0.38;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.bc-top {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  white-space: nowrap;
+  padding: var(--s3) var(--s4);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bc-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--sell-lit);
+  color: var(--screen);
+  font-weight: 500;
+}
+
+.bc-live::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--screen);
+  animation: blink 1.2s steps(2, jump-none) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.bc-fixture {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  letter-spacing: 0.02em;
+}
+
+.bc-dim {
+  color: var(--on-screen-dim);
+}
+
+.bc-clock {
+  flex: none;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-screen);
+}
+
+.bc-score {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s3);
+  padding: 0 var(--s4) var(--s2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--on-screen-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-team b {
+  font-weight: 500;
+  font-size: var(--fs-sm);
+}
+
+.bc-team.is-buy b {
+  color: var(--buy-lit);
+}
+
+.bc-team.is-sell b {
+  color: var(--sell-lit);
+}
+
+.bc-meter {
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--sell-lit);
+  overflow: hidden;
+}
+
+.bc-meter span {
+  display: block;
+  height: 100%;
+  background: var(--buy-lit);
+  border-right: 2px solid var(--screen);
+  transition: width 420ms var(--ease-out);
+}
+
+.bc-pitch {
+  position: relative;
+  min-height: 0;
+  padding: var(--s2) var(--s4);
+}
+
+.bc-chart {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  overflow: visible;
+}
+
+.bc-grid {
+  stroke: rgba(243, 234, 216, 0.08);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.bc-candle line {
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.bc-candle.is-up line {
+  stroke: var(--buy-lit);
+}
+
+.bc-candle.is-up rect {
+  fill: var(--buy-lit);
+}
+
+.bc-candle.is-down line {
+  stroke: var(--sell-lit);
+}
+
+.bc-candle.is-down rect {
+  fill: var(--sell-lit);
+}
+
+/* A new candle grows out of its own middle. */
+.bc-candle {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: grow 420ms var(--ease-out) both;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+}
+
+.bc-head {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.75;
+  filter: drop-shadow(0 0 6px rgba(246, 222, 42, 0.8));
+}
+
+.bc-mark circle {
+  fill: var(--accent);
+  stroke: var(--screen);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: pop 520ms var(--ease-spring) both;
+}
+
+.bc-mark.is-loud circle {
+  animation:
+    pop 520ms var(--ease-spring) both,
+    beat 1.4s var(--ease-out) 520ms infinite;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes beat {
+  0% {
+    filter: drop-shadow(0 0 0 rgba(246, 222, 42, 0.9));
+  }
+  60% {
+    filter: drop-shadow(0 0 10px rgba(246, 222, 42, 0));
+  }
+}
+
+.bc-move {
+  position: absolute;
+  top: var(--s2);
+  right: var(--s4);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-move.is-up {
+  color: var(--buy-lit);
+}
+
+.bc-move.is-down {
+  color: var(--sell-lit);
+}
+
+/* The title card before kick-off. */
+.bc-card {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--s2);
+  background: rgba(22, 19, 12, 0.72);
+  backdrop-filter: blur(3px);
+  animation: card-in 600ms var(--ease-out) both;
+}
+
+@keyframes card-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.bc-kicker {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: var(--on-screen-dim);
+}
+
+.bc-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1rem + 3vw, 3.2rem);
+  line-height: 1;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.bc-title em {
+  display: block;
+  margin-top: 0.12em;
+  padding: 0.06em 0.16em 0;
+  font-style: normal;
+  font-size: 0.55em;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* The lower third: the line being called, on beige, like the video. */
+.bc-lower {
+  padding: var(--s3);
+}
+
+.bc-caption {
+  min-height: calc(2 * 1.25em + 2 * var(--s3));
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 0.8rem + 0.7vw, 1.3rem);
+  line-height: 1.25;
+  animation: caption-in 520ms var(--ease-out) both;
+}
+
+.bc-caption mark {
+  display: inline-block;
+  padding: 0 0.14em;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 3px;
+  animation: pop 480ms var(--ease-spring) both;
+}
+
+.bc-caption.is-loud {
+  animation:
+    caption-in 360ms var(--ease-out) both,
+    shake 420ms var(--ease-out) 380ms;
+}
+
+.bc-caption.is-wait {
+  color: var(--dim);
+}
+
+@keyframes caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+    clip-path: inset(0 0 100% 0 round 8px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 8px);
+  }
+}
+
+@keyframes shake {
+  20% {
+    transform: translateX(-5px) rotate(-0.6deg);
+  }
+  45% {
+    transform: translateX(5px) rotate(0.6deg);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+}
+
+.bc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s3);
+  padding: var(--s3) var(--s2) var(--s1);
+  font-size: var(--fs-sm);
+}
+
+.bc-tx {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 32px;
+  padding: 0 var(--s3);
+  border: 1px solid rgba(243, 234, 216, 0.28);
+  border-radius: var(--r-pill);
+  color: var(--on-screen);
+  text-decoration: none;
+  font-size: var(--fs-xs);
+  animation: slide-in 500ms var(--ease-out) 420ms both;
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+
+a.bc-tx:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.bc-tx.is-none {
+  color: var(--on-screen-dim);
+  border-style: dashed;
+}
+
+.bc-tx-label {
+  color: inherit;
+  opacity: 0.8;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+.bc-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-left: auto;
+}
+
+.bc-dots {
+  display: inline-flex;
+  gap: 2px;
+}
+
+/* Each dot is small to look at and 24px to hit. */
+.bc-dot {
+  position: relative;
+  width: 24px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.bc-dot::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: rgba(243, 234, 216, 0.35);
+  transform: translate(-50%, -50%);
+  transition: width var(--t-med) var(--ease-out), background-color var(--t-med) var(--ease);
+}
+
+.bc-dot[aria-pressed='true']::before {
+  width: 20px;
+  background: var(--accent);
+}
+
+.bc-dot:hover::before {
+  background: var(--on-screen);
+}
+
+.bc-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 var(--s3);
+  border: 1px solid rgba(243, 234, 216, 0.28);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--on-screen);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+
+.bc-btn:hover {
+  background: rgba(243, 234, 216, 0.12);
+}
+
+.bc-btn:active {
+  transform: scale(0.96);
+}
+
+.bc-btn.is-strong {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.bc-btn.is-strong:hover {
+  background: var(--on-screen);
+}
+
+.bc :focus-visible {
+  outline-color: var(--accent);
+}
+
+/* ---------- How a match is called ---------- */
+
+.story {
+  position: relative;
+  height: 420vh;
+  margin-top: var(--s8);
+}
+
+.story-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: center;
+}
+
+.story-steps {
+  list-style: none;
+  margin: var(--s5) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s4);
+}
+
+.story-step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s3);
+  opacity: 0.36;
+  transition: opacity var(--t-slow) var(--ease-out), transform var(--t-slow) var(--ease-out);
+}
+
+.story-step.is-done {
+  opacity: 0.55;
+}
+
+.story-step.is-on {
+  opacity: 1;
+  transform: translateX(6px);
+}
+
+.story-step {
+  column-gap: var(--s4);
+}
+
+.story-num {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  transition: background-color var(--t-med) var(--ease), border-color var(--t-med) var(--ease);
+}
+
+.story-step.is-on .story-num,
+.story-step.is-done .story-num {
+  background: var(--accent);
+  border-color: var(--text);
+}
+
+.story-step-body {
+  display: grid;
+  gap: var(--s1);
+}
+
+.story-step-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.story-step-text {
+  max-width: 44ch;
+  color: var(--dim);
+}
+
+.story-stage {
+  position: relative;
+  aspect-ratio: 1.12 / 1;
+  max-height: 78vh;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  background:
+    repeating-linear-gradient(90deg, var(--stripe) 0 48px, transparent 48px 96px),
+    var(--surface);
+  box-shadow: var(--lift);
+}
+
+.story-panel {
+  position: absolute;
+  inset: 0;
+  padding: clamp(16px, 3vw, 32px);
+}
+
+/* 1. The trades fall into place, buys in green and sells in red. */
+.story-trades {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--s4);
+  /* Gone by the time the second called line is in, so the lines stand on a clear page. */
+  opacity: calc(1 - var(--p2, 0) * 1.8);
+  transform: scale(calc(1 - var(--p2, 0) * 0.05));
+}
+
+.story-field {
+  position: relative;
+  align-self: center;
+}
+
+.story-grid {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: clamp(3px, 0.6vw, 7px);
+}
+
+.story-dot {
+  --in: clamp(0, calc((var(--p0, 0) * 1.7 - var(--d)) * 3), 1);
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--sell);
+  opacity: calc(var(--in) * (1 - 0.8 * var(--p1, 0)));
+  transform: translateY(calc((1 - var(--in)) * -40px)) scale(var(--in));
+}
+
+.story-dot.is-buy {
+  background: var(--buy);
+}
+
+/* 2. The few trades that make the moments stay lit. */
+.story-dot.is-key {
+  opacity: var(--in);
+  transform: translateY(calc((1 - var(--in)) * -40px)) scale(calc(var(--in) * (1 + 0.9 * var(--p1, 0))));
+  box-shadow: 0 0 0 calc(var(--p1, 0) * 3px) var(--accent);
+}
+
+.story-count {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  color: var(--dim);
+}
+
+.story-count-n {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A label beside its dot, on the right of it or, near the right edge, on the left. */
+.story-mark {
+  --on: clamp(0, calc((var(--p1, 0) * 1.5 - var(--k)) * 5), 1);
+  position: absolute;
+  opacity: var(--on);
+  transform: translate(14px, -50%) scale(calc(0.7 + 0.3 * var(--on)));
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+.story-mark.is-left {
+  transform: translate(calc(-100% - 14px), -50%) scale(calc(0.7 + 0.3 * var(--on)));
+  transform-origin: 100% 50%;
+}
+
+.story-mark b {
+  display: block;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.story-mark.is-loud b {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* 3. The lines are written from the moments. */
+.story-calls {
+  display: grid;
+  align-content: center;
+  gap: var(--s4);
+  pointer-events: none;
+}
+
+.story-call {
+  --on: clamp(0, calc((var(--p2, 0) * 3.4 - var(--n)) * 1.4), 1);
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  gap: var(--s1) var(--s3);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  opacity: calc(var(--on) * (1 - var(--p3, 0)));
+  transform: translateY(calc((1 - var(--on)) * 30px + var(--p3, 0) * -36px)) scale(calc(1 - var(--p3, 0) * 0.08));
+}
+
+.story-call[style] {
+  pointer-events: auto;
+}
+
+.story-call.is-loud {
+  border-color: var(--text);
+  box-shadow: 0 6px 0 var(--accent);
+}
+
+.story-call blockquote {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(0.95rem, 0.8rem + 0.5vw, 1.2rem);
+  line-height: 1.25;
+}
+
+.story-call mark {
+  padding: 0 0.12em;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 3px;
+}
+
+.story-wave {
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+}
+
+.story-wave i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--text);
+  transform-origin: 50% 50%;
+  animation: wave 900ms var(--ease) infinite;
+}
+
+.story-wave i:nth-child(2) {
+  animation-delay: -200ms;
+}
+.story-wave i:nth-child(3) {
+  animation-delay: -400ms;
+}
+.story-wave i:nth-child(4) {
+  animation-delay: -600ms;
+}
+.story-wave i:nth-child(5) {
+  animation-delay: -800ms;
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.story-tx {
+  justify-self: start;
+  font-size: var(--fs-xs);
+  color: var(--dim);
+  text-decoration: none;
+}
+
+.story-tx:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* 4. The receipt is sealed. */
+.story-seal {
+  display: grid;
+  place-items: center;
+  opacity: var(--p3, 0);
+  pointer-events: none;
+}
+
+.story-seal .story-ticket {
+  pointer-events: auto;
+}
+
+.story-ticket {
+  position: relative;
+  width: min(100%, 440px);
+  padding: var(--s5);
+  border: 1px solid var(--text);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+  box-shadow: 0 10px 0 var(--text);
+  transform: translateY(calc((1 - var(--p3, 0)) * 40px)) rotate(calc((1 - var(--p3, 0)) * -4deg));
+}
+
+/* The tear line of a ticket. */
+.story-ticket::before {
+  content: '';
+  position: absolute;
+  left: var(--s5);
+  right: var(--s5);
+  bottom: 64px;
+  border-top: 2px dashed var(--rule);
+}
+
+.story-ticket-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+}
+
+.story-ticket dl {
+  margin: var(--s4) 0 var(--s6);
+  display: grid;
+  gap: var(--s1);
+}
+
+.story-ticket dt {
+  margin-top: var(--s2);
+  font-size: var(--fs-xs);
+  color: var(--dim);
+}
+
+.story-ticket dd {
+  margin: 0;
+  font-size: var(--fs-xs);
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.story-cmd {
+  font-size: var(--fs-xs);
+}
+
+.story-stamp {
+  --on: clamp(0, calc((var(--p3, 0) - 0.72) * 5), 1);
+  position: absolute;
+  right: var(--s4);
+  bottom: var(--s5);
+  padding: 4px 12px;
+  border: 3px solid var(--buy);
+  border-radius: var(--r-sm);
+  color: var(--buy);
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: var(--on);
+  transform: rotate(-10deg) scale(calc(1.8 - 0.8 * var(--on)));
+}
+
+@media (max-width: 899px) {
+  .story {
+    height: 380vh;
+  }
+
+  .story-sticky {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: var(--s4);
+  }
+
+  .story-copy {
+    order: 2;
+  }
+
+  .story-steps {
+    margin-top: var(--s2);
+  }
+
+  .story-step:not(.is-on) {
+    display: none;
+  }
+
+  .story-step.is-on {
+    transform: none;
+  }
+
+  .story-stage {
+    aspect-ratio: 1 / 1;
+    max-height: 56svh;
+  }
+
+  .story-mark b {
+    display: none;
+  }
+
+  .story-mark.is-loud b {
+    display: inline;
+  }
+}
+
+/* With less motion: the four steps side by side, each finished. */
+.story.is-static {
+  height: auto;
+}
+
+.story.is-static .story-sticky {
+  position: static;
+  height: auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.story.is-static .story-step,
+.story.is-static .story-step:not(.is-on) {
+  display: grid;
+  opacity: 1;
+  transform: none;
+}
+
+.story.is-static .story-stage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--s4);
+  aspect-ratio: auto;
+  max-height: none;
+  padding: var(--s4);
+}
+
+.story.is-static .story-panel {
+  position: relative;
+  inset: auto;
+  min-height: 300px;
+  opacity: 1;
+  transform: none;
+}
+
+.story.is-static .story-trades {
+  --p1: 0;
+  grid-column: 1 / -1;
+  min-height: 0;
+}
+
+@media (min-width: 900px) {
+  .story.is-static .story-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s5) var(--s6);
+  }
+}
+
+.story.is-static .story-stage {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+}
+
+.story.is-static .story-copy {
+  max-width: none;
+}
+
+.story.is-static .story-field {
+  width: min(100%, 620px);
+}
+
+.story-wave {
+  margin-right: var(--s1);
+}
+
+.story.is-static .story-calls {
+  --p3: 0;
+}
+
+/* ---------- The ticker ---------- */
+
+.ticker {
+  display: flex;
+  align-items: stretch;
+  height: 40px;
+  background: var(--text);
+  color: var(--on-screen);
+  font-size: var(--fs-sm);
+  overflow: hidden;
+}
+
+.ticker-tag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--s4);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font-display);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ticker-view {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: ticker var(--dur, 40s) linear infinite;
+}
+
+.ticker:hover .ticker-track,
+.ticker:focus-within .ticker-track {
+  animation-play-state: paused;
+}
+
+.ticker-track li {
+  display: flex;
+}
+
+.ticker-track a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: 0 var(--s5);
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ticker-track a::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  margin-left: var(--s5);
+  border-radius: 50%;
+  background: var(--on-screen-dim);
+}
+
+.ticker-track b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  color: var(--accent);
+}
+
+.ticker-track a:hover span {
+  text-decoration: underline;
+}
+
+.ticker :focus-visible {
+  outline-color: var(--accent);
+  outline-offset: -3px;
+}
+
+@keyframes ticker {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- Sparklines in the list of matches ---------- */
+
+.spark {
+  display: block;
+  width: 120px;
+  height: 32px;
+  align-self: center;
+  overflow: visible;
+}
+
+.spark polyline {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.spark.is-up polyline {
+  stroke: var(--buy);
+}
+
+.spark.is-down polyline {
+  stroke: var(--sell);
+}
+
+html.motion [data-reveal] .spark polyline {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1.4s var(--ease-out) 250ms;
+}
+
+html.motion [data-reveal].is-in .spark polyline {
+  stroke-dashoffset: 0;
+}
+
+html.motion .result:hover .spark polyline {
+  animation: redraw 900ms var(--ease-out);
+}
+
+@keyframes redraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.result {
+  transition:
+    padding var(--t-med) var(--ease),
+    background-color var(--t-fast) var(--ease),
+    box-shadow var(--t-med) var(--ease-out);
+}
+
+.result:hover {
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+@media (max-width: 700px) {
+  .spark {
+    width: 100%;
+    max-width: 240px;
+  }
+}
+
+/* ---------- Less motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-view {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .ticker-track li[aria-hidden='true'] {
+    display: none;
+  }
+
+  .bc {
+    transform: none;
+  }
+}

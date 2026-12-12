@@ -14,7 +14,7 @@ Built for the Long Tail hackathon (CoinGecko API × Superteam), Analytics, Data 
 
 | Call the match | A clip, line by line, with its match report | On a phone |
 |---|---|---|
-| ![Home page: the Call the match form, trending pools and the featured match](docs/home.png) | ![Clip page: the player, the commentary lines with their transaction links, and the data source](docs/clip.png) | ![The clip page on a phone](docs/clip-phone.png) |
+| ![Home page: the replay monitor, the Call the match form and trending pools](docs/home.png) | ![Clip page: the player, the commentary lines with their transaction links, and the data source](docs/clip.png) | ![The clip page on a phone](docs/clip-phone.png) |
 
 ## Status
 
