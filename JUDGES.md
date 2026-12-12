@@ -40,6 +40,23 @@ What it checks. The clip and its trade record are read from this repo (or fetche
 
 The `NOTE` reads `This clip predates caption hashing`. The three samples, and every clip made on the site before captions were hashed, have reports that carry the record hash and the event list hash only. Their captions are checked against the record on every run (step 5), but the onchain report cannot show whether the wording was changed after it was written. Clips made from now on carry a third hash, of the captions, in the clip and in the memo; `verify` recomputes it, and a new clip or report without it fails.
 
+A clip made by the current code, with the caption hash in its report (made on the live site on 2026-12-12):
+
+```
+npm run verify -- https://oncomms.up.railway.app/clip/mmxke68id446e
+```
+
+Expected: 26 lines starting `PASS`, no `NOTE`, among them
+
+```
+PASS  Event list re-derived from the record (detector version 2) matches the clip
+PASS  Every caption passes the fact check against its event (version 2 rules)
+PASS  Caption hash recomputed from the captions matches the clip
+PASS  Match report carries the caption hash
+PASS  Match report was written 2026-12-12 12:29:49 UTC, 93 seconds after the window closed
+VERIFIED: the hashes, the captions and the match report agree, and 15 of 5,998 trade transactions were checked on Solana mainnet.
+```
+
 What `verify` does not prove, and says so on every run:
 
 - That no trade is missing from the record, and the USD value of a trade. Both come from CoinGecko.
@@ -127,7 +144,7 @@ A line that fails is rewritten by the model, then dropped. Older clips are check
 Known limits:
 
 - The direction and side rules look for listed words near the number. A wrong meaning stated with words that are not on the list can still pass, and a true line can be rejected and cost a rewrite.
-- The version 2 rules have not been run against the live model yet, so how many lines they cost a clip is not known.
+- The version 2 rules have been run against the live model on one clip (section 1, `mmxke68id446e`): all 7 lines were kept. One clip does not show how many lines the rules cost on average.
 
 ## 5. No line names a person or a motive
 
@@ -163,7 +180,11 @@ Expected: a table of the last clips made on the live site, with the seconds each
 
 The figures so far, read on 2026-12-11 from the seven clips made through the form (35 to 634 trades each): the clip was playable after a median of 24.2 seconds of work (worst 45.4). For the five of them whose video was rendered once, both MP4 files were ready after a median of 140.2 seconds (worst 158.6). The other two were rendered a second time and the server kept only the later, slower figure (199.5 and 259.0 seconds); later renders are now timed apart from the first.
 
-These seven clips were made by the earlier version of the code. The current version (detector version 2, the stricter number check, a separate queue for video, more video compression) has not been timed yet. Times exclude waiting behind other clips: clips are made one at a time.
+These seven clips were made by the earlier version of the code. The current version (detector version 2, the stricter number check, a separate queue for video, more video compression) has been timed on one clip, made on 2026-12-12 with `npm run timing -- --new`: 1,942 trades in a 15 minute window, playable after 34.2 seconds, both MP4 files ready after 152.2 seconds (153.4 as seen from the machine that asked). With it the table gives a median of 25.7 seconds to playable over eight clips (worst 45.4).
+
+The "both MP4s" column printed today is higher for the older clips than the figures above (median 202.5, worst 259.0): their videos were rendered again when the look of the video changed, and those clips kept the later figure. Only the newest clip's figure is from the current code.
+
+Times exclude waiting behind other clips: clips are made one at a time.
 
 `npm run timing -- --new` makes a fresh clip and times it from your machine. It uses one of your tries for the day.
 
@@ -267,7 +288,7 @@ What has not been tested: a real signed transaction through the current code. Ne
 - **Clip length.** The clips made so far run from about 30 to 55 seconds, shorter when fewer events qualify. The three samples run 44.5 to 51.6 seconds.
 - **The window is the last 5, 15, 30 or 60 minutes.** The site does not offer a window in the past; `npm run record -- --from … --to …` does, with a paid CoinGecko key. A live window ends 60 seconds before the request, so trades the data provider has not listed yet are not missing from its last seconds. Whether 60 seconds is always enough has not been measured.
 - **Daily limits.** By default a visitor can start 3 new clips a day, and the site makes 40 a day in total. A clip that fails does not count against the visitor. A new clip is refused while 6 are already waiting.
-- **Two older clips on the live site do not verify:** one whose report was written to devnet (it passes with `--cluster devnet`), and one with a line that states no number. Three more have no report yet; the current code writes a missing report when a clip is next opened, which has not been seen to happen yet.
+- **Two older clips on the live site do not verify:** `mmxi3hs8856ca`, whose report was written to devnet (it passes with `--cluster devnet`), and `mmxhnmevj982c`, which has a line that states no number. The other six verify. Three of those had no report until the current code was deployed: the server wrote the missing reports when it started (one on its second try), and all three now end `VERIFIED`.
 
 ## What was run, and what was not
 
@@ -277,12 +298,18 @@ Run on 2026-12-11 against the code as it is in this repo, on Windows with Node 2
 - `npm run verify` on all three samples and on the live clip in section 9: `VERIFIED`, with the output shown above.
 - `npm run demo -- --no-site`, `npm run hash`, both `npm run liquidity` commands and `npm run timing`: the output shown above.
 
+Run on 2026-12-12 against the live site, which runs the code in this repo:
+
+- One clip made end to end by the current code (`npm run timing -- --new`): detector version 2, the live model and voice, and a match report on mainnet that carries the caption hash. `npm run verify` on it ends `VERIFIED` (section 1).
+- Both of its MP4 files were rendered and downloaded: 1.2 MB (9:16) and 3.4 MB (16:9) for 40.8 seconds. Its link preview image was fetched from the running server and looked at.
+- `npm run verify` on six older clips on the site: four end `VERIFIED`, two fail as listed under Known limits.
+- `npm test`, 25 times in a row: 336 tests pass each time. Two tests of the clip queue used to fail now and then because of their own timing; that is fixed in the tests, and the code they test did not change.
+
 Not tested yet:
 
-- A clip made end to end by the current code: detector version 2 with the live model and voice, and a match report that carries the caption hash. The version 2 paths of `verify` are covered by tests, not by a real clip.
-- The Docker image as it is now (new base image, fonts, the server running as a user other than root) has not been built.
-- An MP4 rendered with the current look and compression: file size, picture quality, and fonts for token names in non-Latin scripts and emoji.
-- The current pages in a real browser: the player's control bar, full screen and the layout on a short screen. The link preview images were drawn and looked at, but not fetched through a running server.
+- The MP4s of the current look were not watched: picture quality, and fonts for token names in non-Latin scripts and emoji.
+- The Docker image runs the live site, but whether the server there runs as a user other than root was not checked.
+- The current pages in a real browser: the player's control bar, full screen and the layout on a short screen.
 - Signing with a browser wallet (section 11).
-- Speed of the current code (section 7).
+- Speed of the current code beyond the one clip in section 7.
 - A speech service other than the one the site uses.

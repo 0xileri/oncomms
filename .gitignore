@@ -14,3 +14,5 @@ next-env.d.ts
 # Where clips land if DATA_DIR is set to an empty value.
 /clips/
 remotion-bundle/
+# Written by `next dev` for coding agents; not part of the project.
+AGENTS.md

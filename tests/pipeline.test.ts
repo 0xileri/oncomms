@@ -66,6 +66,8 @@ async function start(env: Record<string, string> = {}) {
   return { pipeline: await import('../src/server/pipeline'), store: await import('../src/server/store') };
 }
 
+// A clip left being made by an earlier test reaches its lookup later, under its own address. A test that ends
+// a lookup by address therefore uses addresses no other test uses (15 and up), or it could end the wrong clip.
 const address = (n: number): string => 'So1ana'.repeat(6) + 'ABCDEFGHJKLMNPQRSTUV'[n];
 
 const CLIP = { id: 'mclip', hashes: { record: 'r', events: 'e' }, durationSeconds: 30, window: { from: 0, to: 900 }, crowd: true, report: { signature: 's' } };
@@ -155,9 +157,9 @@ describe('asking for a clip', () => {
 describe('a clip whose status cannot be saved', () => {
   it('gives the try back once when its turn began while the first save was failing', async () => {
     const { pipeline } = await start();
-    const first = await pipeline.callTheMatch(address(0), 15, 'v');
+    const first = await pipeline.callTheMatch(address(15), 15, 'v');
     expect('id' in first).toBe(true);
-    await vi.waitFor(() => expect(hooks.lookups.has(address(0))).toBe(true));
+    await vi.waitFor(() => expect(hooks.lookups.has(address(15))).toBe(true), { timeout: 5000 });
 
     // The second clip's first save hangs, then fails; the save its own turn makes fails too.
     let failSave!: (err: Error) => void;
@@ -171,28 +173,28 @@ describe('a clip whose status cannot be saved', () => {
       if (saves === 1) return new Promise<void>((_, reject) => (failSave = reject));
       return status.stage === 'failed' ? undefined : Promise.reject(new Error('ENOSPC'));
     };
-    const second = pipeline.callTheMatch(address(1), 15, 'v');
+    const second = pipeline.callTheMatch(address(16), 15, 'v');
     // A third clip from the same visitor is counted and stays counted.
-    const third = await pipeline.callTheMatch(address(2), 15, 'v');
+    const third = await pipeline.callTheMatch(address(17), 15, 'v');
     expect('id' in third).toBe(true);
     expect(counted().total).toBe(3);
 
     // The first clip ends, so the second one's turn begins while its first save is still out.
-    hooks.lookups.get(address(0))!(new Error('the lookup failed'));
-    await vi.waitFor(() => expect(saves).toBeGreaterThanOrEqual(2));
+    hooks.lookups.get(address(15))!(new Error('the lookup failed'));
+    await vi.waitFor(() => expect(saves).toBeGreaterThanOrEqual(2), { timeout: 5000 });
     failSave(new Error('ENOSPC'));
     expect(await second).toMatchObject({ code: 503 });
 
     // The third clip's turn comes: the first two are over. Only it is still counted.
-    await vi.waitFor(() => expect(hooks.lookups.has(address(2))).toBe(true), { timeout: 3000 });
+    await vi.waitFor(() => expect(hooks.lookups.has(address(17))).toBe(true), { timeout: 3000 });
     expect(counted().total).toBe(1);
     expect(Object.values(counted().byVisitor)).toEqual([1]);
   });
 
   it('does not make a clip whose caller was told it could not be saved', async () => {
     const { pipeline, store } = await start();
-    const first = (await pipeline.callTheMatch(address(0), 15, 'v')) as { id: string };
-    await vi.waitFor(() => expect(hooks.lookups.has(address(0))).toBe(true));
+    const first = (await pipeline.callTheMatch(address(18), 15, 'v')) as { id: string };
+    await vi.waitFor(() => expect(hooks.lookups.has(address(18))).toBe(true), { timeout: 5000 });
     let failSave!: (err: Error) => void;
     let saves = 0;
     let secondId = '';
@@ -205,14 +207,14 @@ describe('a clip whose status cannot be saved', () => {
       if (saves === 2) failSave(new Error('ENOSPC'));
       return undefined;
     };
-    const second = pipeline.callTheMatch(address(1), 15, 'v');
-    await vi.waitFor(() => expect(saves).toBe(1));
-    hooks.lookups.get(address(0))!(new Error('the lookup failed'));
+    const second = pipeline.callTheMatch(address(19), 15, 'v');
+    await vi.waitFor(() => expect(saves).toBe(1), { timeout: 5000 });
+    hooks.lookups.get(address(18))!(new Error('the lookup failed'));
     expect(await second).toMatchObject({ code: 503 });
 
     await vi.waitFor(async () => expect((await store.getStatus(secondId))?.stage).toBe('failed'), { timeout: 3000 });
     // Its lookup was never started, and nothing is counted for it.
-    expect(hooks.lookups.has(address(1))).toBe(false);
+    expect(hooks.lookups.has(address(19))).toBe(false);
     expect(counted().total).toBe(0);
   });
 
@@ -249,8 +251,10 @@ describe('a match report that is owed', () => {
       await pipeline.currentStatus('mclip');
       const want = Math.min(look, 4);
       await vi.waitFor(async () => expect((await store.getStatus('mclip'))?.matchReport).toMatchObject({ attempts: want, state: want === 4 ? 'failed' : 'retrying' }), { timeout: 3000 });
-      // Let the try end before the next look, which comes after the wait between tries.
-      await new Promise((r) => setImmediate(r));
+      // Let the try end before the next look, which comes after the wait between tries: a look during a try starts nothing,
+      // and the end of a try sets the time the next wait is counted from.
+      const queues = (globalThis as unknown as { __oncommsQueues: { reports: Set<string> } }).__oncommsQueues;
+      await vi.waitFor(() => expect(queues.reports.has('mclip')).toBe(false), { timeout: 3000 });
       vi.setSystemTime(Date.now() + 100_000);
     }
     expect((await store.getStatus('mclip'))?.matchReport).toMatchObject({ attempts: 4, state: 'failed' });
