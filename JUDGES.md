@@ -292,7 +292,25 @@ What that means:
 
 What the tests cover: the memo comparison (a memo for another clip, a missing author mark, the site's own report sent back as a signature, the caption hash), the secret, the limit on signing requests, both sign requests being refused without the secret before anything is read from Solana, the first author being kept, and the two shapes browser wallets answer in.
 
-What has not been tested: a real signed transaction through the current code. Neither the server reading it back from Solana nor the click in a browser wallet has been run.
+Run with real wallets on 2026-12-12: two clips on the live site were signed from the browsers that made them, on Solana mainnet.
+
+| Clip | Called by | Author memo |
+|---|---|---|
+| BEAT / SOL, `mmxkiiqc57aa3` | `3MAwd5P8DF4C7Dxe72WzW4JY8NeBsryuEho6Biac7mRX` | [kyn59jTz…](https://solscan.io/tx/kyn59jTzsLNfMX3vPL7HMQBemQtntbN4y2QkcJhZ1S4UCNYR7NFgfBPF6ufhSdFH4fmpFJn4Svpsw1guEQkkq23) |
+| CALYPSO / ANT, `mmxkgv7lrb865` | `cN6rqpSjX9hsKbqGT2PYa2mEPWCvPz2qcyVPPSPELSW` | [2h363Vbs…](https://solscan.io/tx/2h363VbsQ4MVFkUkGCE5Ya8VdBLYtPffNvsD5nn3wwJby46DPJU6eKhhk1gUZovYvbDoFDtasnK7bdyUyi5fknyr) |
+
+```
+npm run verify -- https://oncomms.up.railway.app/clip/mmxkiiqc57aa3
+```
+
+Expected, among the `PASS` lines and before `VERIFIED`:
+
+```
+PASS  Author memo carries the same hashes and is signed by the "called by" wallet
+      3MAwd5P8DF4C7Dxe72WzW4JY8NeBsryuEho6Biac7mRX
+```
+
+Both clips end `VERIFIED`, and each clip page shows its wallet under "Called by". Which wallet apps were used was not recorded, so it is not known whether all three wallets the page looks for work.
 
 ## Known limits
 
@@ -339,6 +357,6 @@ Not tested yet:
 - The MP4s of the current look were not watched: picture quality, and fonts for token names in non-Latin scripts and emoji.
 - The Docker image runs the live site, but whether the server there runs as a user other than root was not checked.
 - The current pages in a real browser: the player's control bar, full screen and the layout on a short screen.
-- Signing with a browser wallet (section 11).
+- Signing with each of the three wallets the page looks for (Phantom, Solflare, Backpack): two clips were signed with real wallets (section 11), but which wallet apps were used was not recorded.
 - Speed of the current code beyond the two clips in section 7.
 - A speech service other than the one the site uses.

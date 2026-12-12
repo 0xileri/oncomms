@@ -30,10 +30,7 @@ What works today:
 - **Match report.** SHA-256 of the canonical trade record, of the event list and (for new clips) of the captions, written to Solana mainnet in a memo transaction.
 - **Liquidity from Solana.** Adds, removals and LP burns read from the pool's LP token transactions, for pools the CoinGecko endpoint does not cover. No LP burn has been recorded yet, so that path is covered by tests only.
 - **Share.** A post on X filled in with the token, the biggest line and the link; the link has a preview card with an image.
-
-Built, with tests, but never run with a real wallet:
-
-- **Sign this clip.** The browser that made a clip can sign a second memo with a Solana wallet; the page then shows which wallet called it. See [JUDGES.md, section 11](JUDGES.md#11-signing-a-clip).
+- **Sign this clip.** The browser that made a clip can sign a second memo with a Solana wallet; the page then shows which wallet called it. Two clips on the live site have been signed this way on mainnet, and `verify` passes their author check. See [JUDGES.md, section 11](JUDGES.md#11-signing-a-clip).
 
 Every claim has a command and an expected result in [JUDGES.md](JUDGES.md). It also lists the known limits, and what has and has not been tested.
 
@@ -146,4 +143,4 @@ It recomputes the record hash, re-derives the event list from the record and com
 It does not prove that no trade is missing from the record, or the USD values: those come from CoinGecko. The voice track and the chart picture are not covered by any hash. For the samples and for clips made before captions were hashed, the captions are checked against the record but are not in the onchain report; the command says so.
 
 - **Liquidity moves and LP burns from RPC.** The pool account is read to find its LP token and vaults, then each LP token transaction in the window is classified: LP minted and both vaults up is an add, LP burned and both vaults down is a removal, LP burned with the vaults untouched is a burn. `verify` reads again every liquidity transaction the commentary speaks about, and up to 5 others that were read from Solana (`--trades all` for every one). It checks the kind and the time, and the token amount for events read from Solana. Pools with no LP token are reported as not covered.
-- **Sign this clip.** The browser that made a clip can have a wallet sign a memo with the clip's hashes. The site reads the transaction back from Solana and checks the hashes, the pool and that the memo names the paying wallet as its signer before showing "Called by". Not yet run with a real wallet.
+- **Sign this clip.** The browser that made a clip can have a wallet sign a memo with the clip's hashes. The site reads the transaction back from Solana and checks the hashes, the pool and that the memo names the paying wallet as its signer before showing "Called by". Run with real wallets on two live clips (JUDGES.md, section 11).
